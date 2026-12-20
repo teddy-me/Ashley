@@ -63,7 +63,7 @@ export function PlatformPageClient({
 
   return (
     <div
-      className={`min-h-screen flex flex-col bg-white text-[#1E293B] transition-colors duration-200 ${platformConfig.themeClass}`}
+      className={`min-h-screen flex flex-col bg-[#F8FAFC] text-[#1E293B] transition-colors duration-200 ${platformConfig.themeClass}`}
     >
       {/* Top Header */}
       <Header
