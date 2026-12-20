@@ -159,7 +159,7 @@ export const FeaturesGrid: React.FC<FeaturesGridProps> = ({
   ];
 
   return (
-    <section className="relative z-10 w-full max-w-5xl mx-auto px-4 py-12 border-t border-slate-200/80 my-6 space-y-12">
+    <section className="relative z-10 w-full max-w-5xl mx-auto px-4 py-10 border-t border-slate-200/80 mt-2 mb-6 space-y-12">
       {/* Title & Subtitle */}
       <div>
         <div className="text-center mb-6 space-y-1.5">

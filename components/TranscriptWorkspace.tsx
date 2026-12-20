@@ -613,13 +613,19 @@ export const TranscriptWorkspace: React.FC<TranscriptWorkspaceProps> = ({ locale
   };
 
   return (
-    <section className="relative z-10 w-full max-w-3xl mx-auto pt-8 sm:pt-12 pb-10 px-4">
+    <section className="relative z-10 w-full max-w-3xl mx-auto pt-10 sm:pt-12 md:pt-14 pb-8 sm:pb-10 px-4">
       {/* Minimal SaaS Header */}
-      <div className="text-center space-y-2.5 mb-8">
-        <h1 className="max-w-2xl mx-auto text-[22px] sm:text-[32px] lg:text-[36px] font-semibold text-[#1E293B] tracking-[-0.02em] leading-[1.22] text-balance">
+      <div className="text-center space-y-3 sm:space-y-3.5 mb-7 sm:mb-8">
+        <h1
+          className={`max-w-3xl mx-auto font-bold text-[#1E293B] tracking-[-0.025em] text-balance ${
+            isBn
+              ? 'text-[27px] sm:text-[38px] lg:text-[42px] leading-[1.3] sm:leading-[1.24]'
+              : 'text-[28px] sm:text-[40px] lg:text-[46px] leading-[1.16] sm:leading-[1.14]'
+          }`}
+        >
           {isBn ? 'ইউটিউব ট্রান্সক্রিপ্ট ডাউনলোডার' : 'YouTube Transcript Downloader'}
         </h1>
-        <p className="max-w-xl mx-auto text-sm sm:text-[15px] text-slate-600 leading-relaxed">
+        <p className="max-w-xl mx-auto text-sm sm:text-[17px] text-slate-600 leading-relaxed">
           {isBn
             ? 'যেকোনো ইউটিউব ভিডিওর কথা ও সাবটাইটেল বের করুন, বাংলাসহ ৪০+ ভাষায় অনুবাদ করুন এবং TXT, SRT, VTT বা PDF হিসেবে সেভ করুন।'
             : 'Extract, translate, search, and export YouTube captions in clean text, subtitles, or PDF.'}

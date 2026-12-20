@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import { Clipboard, X, Download, AlertCircle } from 'lucide-react';
@@ -153,38 +152,27 @@ export const VideoFetcher: React.FC<VideoFetcherProps> = ({
   };
 
   return (
-    <section className="relative z-10 w-full max-w-3xl mx-auto text-center pt-6 sm:pt-10 pb-8 px-4">
+    <section className="relative z-10 w-full max-w-3xl mx-auto text-center pt-10 sm:pt-12 md:pt-14 pb-8 sm:pb-10 px-4">
       {/* Hero Header Section */}
-      <div className="space-y-4 mb-8 sm:mb-9">
-        {/* Top Feature Image Banner with explicit width/height to prevent CLS */}
-        <div className="flex justify-center mb-1">
-          <Image
-            src="/assets/aistudio/bnrsavevibe_b7be51c6.svg"
-            alt={
-              isBn
-                ? 'Save Vibe সোশ্যাল মিডিয়া ভিডিও ডাউনলোডার ব্যানার'
-                : 'Save Vibe Social Media Video Downloader Banner'
-            }
-            width={1017}
-            height={245}
-            priority
-            referrerPolicy="no-referrer"
-            className="w-[280px] sm:w-[360px] md:w-[420px] h-auto object-contain mx-auto transition-transform duration-300 hover:scale-102"
-          />
-        </div>
-
+      <div className="space-y-3 sm:space-y-3.5 mb-7 sm:mb-8">
         {/* Platform Specific Headline */}
-        <h1 className="max-w-2xl mx-auto text-[22px] sm:text-[32px] lg:text-[36px] font-semibold text-[#1E293B] tracking-[-0.02em] leading-[1.22] text-balance">
+        <h1
+          className={`max-w-3xl mx-auto font-bold text-[#1E293B] tracking-[-0.025em] text-balance ${
+            isBn
+              ? 'text-[27px] sm:text-[38px] lg:text-[42px] leading-[1.3] sm:leading-[1.24]'
+              : 'text-[28px] sm:text-[40px] lg:text-[46px] leading-[1.16] sm:leading-[1.14]'
+          }`}
+        >
           {platformConfig.heroTitle}
         </h1>
 
-        <p className="max-w-2xl mx-auto text-sm sm:text-base text-slate-600 font-normal leading-relaxed">
+        <p className="max-w-xl mx-auto text-sm sm:text-[17px] text-slate-600 font-normal leading-relaxed">
           {platformConfig.heroSubtitle}
         </p>
       </div>
 
       {/* Central Input Form & Download Action */}
-      <div className="w-full max-w-2xl mx-auto space-y-3.5">
+      <div className="w-full max-w-2xl mx-auto space-y-3">
         <div className="relative">
           <div
             className={`relative flex items-center bg-white border border-slate-200 rounded-xl shadow-xs hover:shadow-sm focus-within:shadow-md transition-all duration-200 ${platformConfig.focusBorder}`}

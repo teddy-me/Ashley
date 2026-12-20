@@ -75,7 +75,7 @@ html[lang="bn"] body {
 .hero-top-fade {
   position: absolute;
   inset: 0 0 auto 0;
-  height: 430px;
+  height: 390px;
   pointer-events: none;
   z-index: 0;
   background-image:
@@ -96,7 +96,7 @@ html[lang="bn"] body {
 
 @media (min-width: 640px) {
   .hero-top-fade {
-    height: 500px;
+    height: 440px;
   }
 }
 
