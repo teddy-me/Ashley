@@ -5,7 +5,7 @@ import {
   getGlobalSettingsCached,
 } from './cms-store';
 import type { CmsBlogPostRecord } from './cms-types';
-import { OG_IMAGE_URL, SITE_URL } from './seo-data';
+import { OG_IMAGE_URL, SITE_URL, mapOgLocale } from './seo-data';
 
 export function getBlogBasePath(locale: string): string {
   const lang = locale.trim().toLowerCase();
@@ -67,7 +67,7 @@ export async function generateBlogIndexMetadata(localeInput: string): Promise<Me
       url: canonicalUrl,
       siteName,
       type: 'website',
-      locale,
+      locale: mapOgLocale(locale),
       images: [
         {
           url: resolvedOg,
@@ -127,7 +127,7 @@ export async function generateBlogPostMetadata(
       publishedTime: post.publishedAt,
       modifiedTime: post.updatedAt,
       section: post.category,
-      locale: post.languageCode,
+      locale: mapOgLocale(post.languageCode),
       images: [
         {
           url: resolvedImage,

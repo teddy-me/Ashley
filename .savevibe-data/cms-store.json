@@ -51,7 +51,7 @@
       "guideBadge": "All-in-One Media Saver",
       "guideTitle": "Why Creators and Everyday Users Choose Save Vibe",
       "guideParagraphs": [
-        "Save Vibe brings four dedicated social video downloaders and a live YouTube transcript extractor together inside one fast, clutter-free web application. Instead of jumping between sketchy pop-up sites for each network, you can paste any public video URL right here or switch to a specialized platform tool from the top menu.",
+        "Save Vibe (SaveVibe) brings four dedicated social video downloaders and a live YouTube transcript extractor together inside one fast, clutter-free web application. Instead of jumping between sketchy pop-up sites for each network, you can paste any public video URL right here or switch to a specialized platform tool from the top menu.",
         "Our server-side extraction pipeline parses public video metadata and streams directly from content delivery networks, preserving original resolution, frame rate, and clear stereo audio. For high-definition YouTube videos that separate video and audio tracks, Save Vibe safely merges them right inside your browser so your final MP4 plays smoothly on iPhone, Android, Windows, and macOS.",
         "Everything works 100% online without browser extensions, desktop software, or account logins. Whether you are archiving educational clips, saving viral Reels for offline viewing, backing up your own content, or extracting clean MP3 audio, Save Vibe keeps your downloads fast, reliable, and strictly private."
       ],
@@ -95,20 +95,21 @@
         }
       ],
       "seoTitle": "Save Vibe - Free Social Media Video Downloader Online",
-      "seoDescription": "Download Facebook, YouTube, Instagram, and TikTok videos free in HD MP4 or MP3 with Save Vibe. Fast, secure, ad-free, and no login required.",
+      "seoDescription": "Save Vibe is a free all-in-one online social media video downloader. Save public HD MP4 videos or MP3 audio cleanly with no ads or login.",
       "seoKeywords": [
         "Save Vibe",
+        "SaveVibe",
+        "all-in-one video downloader",
         "social media video downloader",
         "online video downloader",
-        "download Facebook videos HD",
-        "YouTube video downloader",
-        "Instagram Reels downloader",
-        "TikTok downloader no watermark"
+        "free HD MP4 downloader",
+        "web video saver",
+        "social video to MP3"
       ],
       "ogTitle": "Save Vibe - Free Social Media Video Downloader Online",
-      "ogDescription": "Download public Facebook, YouTube, Instagram, and TikTok videos in Full HD MP4 or MP3 with Save Vibe. Zero ads, fast processing, and works on any device.",
+      "ogDescription": "One clean, ad-free hub to save public social media videos in HD MP4 or MP3 audio online. Pick a dedicated platform tool or paste any link.",
       "ogImageUrl": "https://savevibe.bond/og-image.png",
-      "updatedAt": "2026-11-24T03:11:45.837Z"
+      "updatedAt": "2026-12-20T14:31:57.685Z"
     },
     {
       "id": "content-en-facebook",
@@ -178,7 +179,7 @@
           "answer": "Yes, it is 100% free with unlimited downloads. You never need to sign up, install browser extensions, or share your Facebook credentials."
         }
       ],
-      "seoTitle": "Facebook Video Downloader - Save FB Reels & Videos HD",
+      "seoTitle": "Facebook Video Downloader - Save FB Reels & Videos HD | Save Vibe",
       "seoDescription": "Download Facebook videos, reels, and watch clips in 1080p Full HD & MP3. Free, fast, and secure online FB downloader with no login required.",
       "seoKeywords": [
         "Facebook video downloader",
@@ -191,7 +192,7 @@
       "ogTitle": "Facebook Video Downloader - Save FB Reels & Videos HD | Save Vibe",
       "ogDescription": "Effortlessly download public Facebook videos, Reels, and Watch clips in Full HD MP4 or MP3 with Save Vibe. Free, fast, and zero software installation.",
       "ogImageUrl": "https://savevibe.bond/og-image.png",
-      "updatedAt": "2026-11-24T03:11:45.838Z"
+      "updatedAt": "2026-12-20T14:23:49.287Z"
     },
     {
       "id": "content-en-youtube",
@@ -261,7 +262,7 @@
           "answer": "Yes! Click \"Open YouTube Transcript Downloader\" right below the input box to extract, translate, search, and export captions in TXT, SRT, VTT, PDF, or CSV formats."
         }
       ],
-      "seoTitle": "YouTube Video Downloader - Save YT Shorts & MP4 in HD",
+      "seoTitle": "YouTube Video Downloader - Save YT Shorts & MP4 in HD | Save Vibe",
       "seoDescription": "Download YouTube videos, Shorts, and audio tracks in 4K, 1080p HD MP4 or 320kbps MP3. Fast, free Save Vibe YouTube downloader with no login.",
       "seoKeywords": [
         "YouTube video downloader",
@@ -274,7 +275,7 @@
       "ogTitle": "YouTube Video Downloader - Save YT Shorts & MP4 in HD | Save Vibe",
       "ogDescription": "Save public YouTube videos, Shorts, and audio clips in 4K, 1080p Full HD MP4, or MP3 using Save Vibe. Free, fast, and works right in your browser.",
       "ogImageUrl": "https://savevibe.bond/og-image.png",
-      "updatedAt": "2026-11-24T03:11:45.838Z"
+      "updatedAt": "2026-12-20T14:23:49.287Z"
     },
     {
       "id": "content-en-instagram",
@@ -344,7 +345,7 @@
           "answer": "Yes. Save Vibe delivers the original high-definition MP4 stream provided by Instagram CDN servers without adding any watermark or reducing resolution."
         }
       ],
-      "seoTitle": "Instagram Video Downloader - Save IG Reels & Video HD",
+      "seoTitle": "Instagram Video Downloader - Save IG Reels & Video HD | Save Vibe",
       "seoDescription": "Download Instagram Reels, IGTV, and video posts in original Full HD MP4 quality. Fast, free, and private Save Vibe Instagram downloader online.",
       "seoKeywords": [
         "Instagram video downloader",
@@ -357,7 +358,7 @@
       "ogTitle": "Instagram Video Downloader - Save IG Reels & Video HD | Save Vibe",
       "ogDescription": "Download public Instagram Reels, video posts, and IGTV clips in crisp HD MP4 quality with Save Vibe. Free, anonymous, and instant browser download.",
       "ogImageUrl": "https://savevibe.bond/og-image.png",
-      "updatedAt": "2026-11-24T03:11:45.838Z"
+      "updatedAt": "2026-12-20T14:23:49.287Z"
     },
     {
       "id": "content-en-tiktok",
@@ -440,7 +441,7 @@
       "ogTitle": "TikTok Video Downloader Without Watermark - Save Vibe",
       "ogDescription": "Download TikTok videos in HD MP4 without watermark using Save Vibe. Free, fast, direct browser downloads for iPhone, Android, and desktop.",
       "ogImageUrl": "https://savevibe.bond/og-image.png",
-      "updatedAt": "2026-11-24T03:11:45.839Z"
+      "updatedAt": "2026-12-20T14:23:49.287Z"
     },
     {
       "id": "content-en-youtube-transcript",
@@ -503,7 +504,7 @@
       "ogTitle": "YouTube Transcript Downloader - Save Vibe TXT & SRT",
       "ogDescription": "Extract YouTube captions in seconds, translate into 40+ languages, transliterate scripts, and download as TXT, SRT, VTT, PDF, or CSV with Save Vibe.",
       "ogImageUrl": "https://savevibe.bond/og-image.png",
-      "updatedAt": "2026-11-24T03:11:45.839Z"
+      "updatedAt": "2026-12-20T14:23:49.287Z"
     },
     {
       "id": "content-bn-home",
@@ -530,7 +531,7 @@
       "guideBadge": "অল-ইন-ওয়ান ভিডিও সেভার",
       "guideTitle": "কেন বাংলাদেশের ব্যবহারকারী ও ক্রিয়েটররা Save Vibe পছন্দ করেন?",
       "guideParagraphs": [
-        "দৈনন্দিন কাজে বা শেখার প্রয়োজনে আমাদের প্রায়ই ফেসবুক রিলস, ইউটিউব টিউটোরিয়াল, ইনস্টাগ্রাম ভিডিও বা টিকটক ক্লিপ অফলাইনে সংরক্ষণ করতে হয়। কিন্তু বেশিরভাগ ওয়েবসাইটে অসংখ্য পপ-আপ বিজ্ঞাপন ও ভুয়া বাটনের কারণে আসল ফাইল ডাউনলোড করা কঠিন হয়ে পড়ে। Save Vibe একটি পরিচ্ছন্ন ও দ্রুতগতির প্ল্যাটফর্মে সব প্রধান সোশ্যাল মিডিয়া ডাউনলোডারকে একত্রিত করেছে।",
+        "দৈনন্দিন কাজে বা শেখার প্রয়োজনে আমাদের প্রায়ই ফেসবুক রিলস, ইউটিউব টিউটোরিয়াল, ইনস্টাগ্রাম ভিডিও বা টিকটক ক্লিপ অফলাইনে সংরক্ষণ করতে হয়। কিন্তু বেশিরভাগ ওয়েবসাইটে অসংখ্য পপ-আপ বিজ্ঞাপন ও ভুয়া বাটনের কারণে আসল ফাইল ডাউনলোড করা কঠিন হয়ে পড়ে। Save Vibe (SaveVibe) একটি পরিচ্ছন্ন ও দ্রুতগতির প্ল্যাটফর্মে সব প্রধান সোশ্যাল মিডিয়া ডাউনলোডারকে একত্রিত করেছে।",
         "আমাদের সার্ভার-সাইড স্ট্রিম প্রসেসিং প্রযুক্তি মূল ভিডিওর রেজোলিউশন, ফ্রেম রেট এবং অডিওর মান অক্ষুণ্ণ রেখে সরাসরি আপনার ব্রাউজারে ফাইল পৌঁছে দেয়। যেসব হাই-ডেফিনেশন ইউটিউব ভিডিওতে অডিও ও ভিডিও আলাদা ট্র্যাকে থাকে, সেগুলো স্বয়ংক্রিয়ভাবে মার্জ হয়ে একটি সম্পূর্ণ MP4 ফাইল হিসেবে সেভ হয়।",
         "iPhone, Android স্মার্টফোন, Windows পিসি বা Mac—যেকোনো ডিভাইসের Chrome, Safari বা Firefox ব্রাউজার থেকেই এটি নির্বিঘ্নে ব্যবহার করা যায়। শিক্ষামূলক ভিডিও সংরক্ষণ, নিজের কনটেন্ট ব্যাকআপ রাখা বা অফলাইনে দেখার জন্য Save Vibe একটি নির্ভরযোগ্য সমাধান।"
       ],
@@ -574,20 +575,21 @@
         }
       ],
       "seoTitle": "Save Vibe - ফ্রি সোশ্যাল মিডিয়া ভিডিও ডাউনলোডার",
-      "seoDescription": "ফেসবুক, ইউটিউব, ইনস্টাগ্রাম ও টিকটক ভিডিও ডাউনলোড করুন HD MP4 বা MP3 ফরম্যাটে। কোনো লগইন বা অ্যাপ ছাড়াই দ্রুত, নিরাপদ ও সম্পূর্ণ ফ্রি অনলাইন টুল।",
+      "seoDescription": "Save Vibe হলো একটি ফ্রি অল-ইন-ওয়ান অনলাইন ভিডিও ডাউনলোডার। কোনো লগইন বা বিজ্ঞাপন ছাড়াই পাবলিক HD MP4 ভিডিও ও MP3 অডিও সেভ করুন।",
       "seoKeywords": [
-        "ভিডিও ডাউনলোডার",
-        "অনলাইন ভিডিও ডাউনলোড",
-        "ফেসবুক ভিডিও ডাউনলোডার",
-        "ইউটিউব ভিডিও ডাউনলোড",
-        "ইনস্টাগ্রাম রিলস ডাউনলোডার",
-        "টিকটক ভিডিও ডাউনলোড ওয়াটারমার্ক ছাড়া",
-        "Save Vibe বাংলা"
+        "Save Vibe বাংলা",
+        "Save Vibe",
+        "সোশ্যাল মিডিয়া ভিডিও ডাউনলোডার",
+        "অল-ইন-ওয়ান ভিডিও ডাউনলোডার",
+        "অনলাইন ভিডিও ডাউনলোডার",
+        "ফ্রি HD ভিডিও সেভার",
+        "MP4 ও MP3 ডাউনলোডার",
+        "মোবাইল ভিডিও ডাউনলোডার"
       ],
       "ogTitle": "Save Vibe - ফ্রি সোশ্যাল মিডিয়া ভিডিও ডাউনলোডার (HD MP4 ও MP3)",
-      "ogDescription": "এক জায়গা থেকেই ফেসবুক, ইউটিউব, ইনস্টাগ্রাম ও টিকটকের পাবলিক ভিডিও HD কোয়ালিটিতে সেভ করুন। বিজ্ঞাপনমুক্ত, নিরাপদ এবং মোবাইল ও পিসি—সব ডিভাইসে কাজ করে।",
+      "ogDescription": "বিজ্ঞাপন ও লগইন ছাড়াই যেকোনো ডিভাইস থেকে HD কোয়ালিটির ভিডিও ও অডিও সেভ করার একটি পরিচ্ছন্ন অল-ইন-ওয়ান অনলাইন প্ল্যাটফর্ম।",
       "ogImageUrl": "https://savevibe.bond/og-image.png",
-      "updatedAt": "2026-11-24T03:11:45.839Z"
+      "updatedAt": "2026-12-20T14:31:57.686Z"
     },
     {
       "id": "content-bn-facebook",
@@ -657,7 +659,7 @@
           "answer": "একেবারেই না। Save Vibe সম্পূর্ণ ফ্রি এবং আনলিমিটেড ব্যবহার করা যায়; কোনো রেজিস্ট্রেশন বা লগইনের প্রয়োজন নেই।"
         }
       ],
-      "seoTitle": "ফেসবুক ভিডিও ডাউনলোডার - HD ও রিলস ফ্রি সেভ করুন",
+      "seoTitle": "ফেসবুক ভিডিও ডাউনলোডার - HD ও রিলস ফ্রি সেভ করুন | Save Vibe",
       "seoDescription": "ফেসবুক ভিডিও, রিলস ও Watch ক্লিপ 1080p Full HD MP4 বা MP3 ফরম্যাটে ডাউনলোড করুন। কোনো লগইন বা অ্যাপ ছাড়াই দ্রুত ও নিরাপদ FB ভিডিও ডাউনলোডার।",
       "seoKeywords": [
         "ফেসবুক ভিডিও ডাউনলোডার",
@@ -670,7 +672,7 @@
       "ogTitle": "ফেসবুক ভিডিও ও রিলস ডাউনলোডার (1080p HD MP4) | Save Vibe",
       "ogDescription": "পাবলিক ফেসবুক ভিডিও, Reels এবং Watch ক্লিপ সহজেই 1080p Full HD MP4 বা MP3 হিসেবে ফোনে ও কম্পিউটারে সেভ করুন—সম্পূর্ণ ফ্রি ও লগইন ছাড়াই।",
       "ogImageUrl": "https://savevibe.bond/og-image.png",
-      "updatedAt": "2026-11-24T03:11:45.839Z"
+      "updatedAt": "2026-12-20T14:23:49.287Z"
     },
     {
       "id": "content-bn-youtube",
@@ -740,7 +742,7 @@
           "answer": "হ্যাঁ! সার্চ বক্সের নিচে থাকা ইউটিউব ট্রান্সক্রিপ্ট ডাউনলোডার লিংকে ক্লিক করে আপনি ভিডিওর কথাগুলো TXT, SRT, VTT, PDF বা CSV ফরম্যাটে ডাউনলোড করতে পারবেন।"
         }
       ],
-      "seoTitle": "ইউটিউব ভিডিও ডাউনলোডার - YT শর্টস ও 4K MP4/MP3 সেভ",
+      "seoTitle": "ইউটিউব ভিডিও ডাউনলোডার - YT শর্টস ও 4K MP4/MP3 সেভ | Save Vibe",
       "seoDescription": "ইউটিউব ভিডিও ও শর্টস ডাউনলোড করুন 4K, 1080p HD MP4 বা MP3 অডিওতে। কোনো সফটওয়্যার ছাড়াই দ্রুত ও ফ্রি Save Vibe ইউটিউব ডাউনলোডার।",
       "seoKeywords": [
         "ইউটিউব ভিডিও ডাউনলোডার",
@@ -753,7 +755,7 @@
       "ogTitle": "ইউটিউব ভিডিও ও শর্টস ডাউনলোডার (4K, 1080p MP4 ও MP3) | Save Vibe",
       "ogDescription": "যেকোনো পাবলিক ইউটিউব ভিডিও, শর্টস বা লেকচারের অডিও 4K, 1080p Full HD MP4 কিংবা MP3 ফরম্যাটে ডাউনলোড করুন সরাসরি ব্রাউজার থেকেই।",
       "ogImageUrl": "https://savevibe.bond/og-image.png",
-      "updatedAt": "2026-11-24T03:11:45.839Z"
+      "updatedAt": "2026-12-20T14:23:49.287Z"
     },
     {
       "id": "content-bn-instagram",
@@ -823,7 +825,7 @@
           "answer": "না, Save Vibe সরাসরি ইনস্টাগ্রামের অরিজিনাল HD MP4 স্ট্রিম প্রদান করে—এতে কোনো অতিরিক্ত লোগো বা ওয়াটারমার্ক যোগ করা হয় না।"
         }
       ],
-      "seoTitle": "ইনস্টাগ্রাম রিলস ও ভিডিও ডাউনলোডার - ফ্রি HD MP4 সেভ",
+      "seoTitle": "ইনস্টাগ্রাম রিলস ও ভিডিও ডাউনলোডার - ফ্রি HD MP4 সেভ | Save Vibe",
       "seoDescription": "ইনস্টাগ্রাম রিলস, IGTV ও ভিডিও পোস্ট অরিজিনাল HD MP4 কোয়ালিটিতে ডাউনলোড করুন। কোনো লগইন ছাড়াই দ্রুত ও ব্যক্তিগত Save Vibe ইনস্টাগ্রাম ডাউনলোডার।",
       "seoKeywords": [
         "ইনস্টাগ্রাম ভিডিও ডাউনলোডার",
@@ -836,7 +838,7 @@
       "ogTitle": "ইনস্টাগ্রাম রিলস ও ভিডিও ডাউনলোডার (অরিজিনাল HD MP4) | Save Vibe",
       "ogDescription": "পাবলিক ইনস্টাগ্রাম রিলস, ভিডিও পোস্ট এবং IGTV ক্লিপ মূল HD কোয়ালিটিতে ডাউনলোড করুন—কোনো অ্যাপ বা ইনস্টাগ্রাম লগইন ছাড়াই।",
       "ogImageUrl": "https://savevibe.bond/og-image.png",
-      "updatedAt": "2026-11-24T03:11:45.839Z"
+      "updatedAt": "2026-12-20T14:23:49.287Z"
     },
     {
       "id": "content-bn-tiktok",
@@ -906,7 +908,7 @@
           "answer": "হ্যাঁ, মূল টিকটক CDN স্ট্রিম থেকেই সরাসরি MP4 আনা হয় বলে অডিও ও ভিডিওর মান একদম অরিজিনাল থাকে।"
         }
       ],
-      "seoTitle": "টিকটক ভিডিও ডাউনলোডার - ওয়াটারমার্ক ছাড়া ফ্রি HD MP4",
+      "seoTitle": "টিকটক ভিডিও ডাউনলোডার - ওয়াটারমার্ক ছাড়া ফ্রি HD MP4 | Save Vibe",
       "seoDescription": "লোগো বা ওয়াটারমার্ক ছাড়াই টিকটক ভিডিও ডাউনলোড করুন HD MP4 ফরম্যাটে। মোবাইল ও পিসির জন্য দ্রুত, সহজ ও সম্পূর্ণ ফ্রি Save Vibe টিকটক সেভার।",
       "seoKeywords": [
         "টিকটক ভিডিও ডাউনলোডার",
@@ -919,7 +921,7 @@
       "ogTitle": "ওয়াটারমার্ক ছাড়া টিকটক ভিডিও ডাউনলোডার (HD MP4) | Save Vibe",
       "ogDescription": "লাফানো টিকটক লোগো ও ইউজারনেম ছাড়াই পরিষ্কার HD MP4 কোয়ালিটিতে টিকটক ভিডিও সেভ করুন। iPhone, Android ও পিসিতে সরাসরি কাজ করে।",
       "ogImageUrl": "https://savevibe.bond/og-image.png",
-      "updatedAt": "2026-11-24T03:11:45.839Z"
+      "updatedAt": "2026-12-20T14:23:49.287Z"
     },
     {
       "id": "content-bn-youtube-transcript",
@@ -972,7 +974,7 @@
           "answer": "হ্যাঁ, শিক্ষার্থী, গবেষক ও কনটেন্ট নির্মাতাদের জন্য Save Vibe ইউটিউব ট্রান্সক্রিপ্ট ডাউনলোডার সম্পূর্ণ ফ্রি এবং কোনো অ্যাকাউন্ট লগইন লাগে না।"
         }
       ],
-      "seoTitle": "ইউটিউব ট্রান্সক্রিপ্ট ডাউনলোডার - TXT, SRT ও অনুবাদ",
+      "seoTitle": "ইউটিউব ট্রান্সক্রিপ্ট ডাউনলোডার - TXT, SRT ও অনুবাদ | Save Vibe",
       "seoDescription": "যেকোনো ইউটিউব ভিডিওর ট্রান্সক্রিপ্ট ও সাবটাইটেল বের করুন। ৪০+ ভাষায় অনুবাদ, বাংলায় বা ইংরেজি অক্ষরে পড়া এবং TXT, SRT, VTT, PDF ও CSV এক্সপোর্ট করুন।",
       "seoKeywords": [
         "ইউটিউব ট্রান্সক্রিপ্ট ডাউনলোডার",
@@ -985,7 +987,173 @@
       "ogTitle": "ইউটিউব ট্রান্সক্রিপ্ট ও সাবটাইটেল ডাউনলোডার | Save Vibe",
       "ogDescription": "টাইমস্ট্যাম্পসহ ইউটিউব ভিডিওর পুরো কথা টেক্সট আকারে বের করুন, বাংলাসহ ৪০+ ভাষায় অনুবাদ করুন এবং TXT, SRT, VTT, PDF বা CSV হিসেবে ডাউনলোড করুন।",
       "ogImageUrl": "https://savevibe.bond/og-image.png",
-      "updatedAt": "2026-11-24T03:11:45.840Z"
+      "updatedAt": "2026-12-20T14:23:49.287Z"
+    },
+    {
+      "id": "content-en-reddit",
+      "languageCode": "en",
+      "pageSlug": "reddit",
+      "heroTitle": "Download Reddit Videos With Audio in HD",
+      "heroSubtitle": "Save public Reddit videos, v.redd.it clips, and GIFs with crystal-clear audio merged in 1080p or 720p MP4 using Save Vibe. Paste any Reddit post or share link below.",
+      "placeholder": "Paste Reddit post URL here (e.g., https://www.reddit.com/r/...)...",
+      "featuresSubtitle": "Engineered to automatically merge Reddit DASH video and audio streams into ready-to-play HD MP4 files",
+      "features": [
+        {
+          "title": "Automatic Audio Merging",
+          "description": "Reddit stores video and sound in separate v.redd.it streams. Save Vibe merges both tracks seamlessly so your downloaded MP4 always has crystal-clear sound."
+        },
+        {
+          "title": "Up to 1080p Full HD MP4",
+          "description": "Choose from all available Reddit resolutions including 1080p, 720p, 480p, or 360p MP4, plus direct audio-only downloads."
+        },
+        {
+          "title": "All Reddit Link Formats",
+          "description": "Supports standard reddit.com/r/... post URLs, mobile share links (/s/...), old.reddit.com, redd.it short links, and direct v.redd.it URLs."
+        }
+      ],
+      "guideBadge": "Reddit Video + Audio Guide",
+      "guideTitle": "How to Download Reddit Videos With Sound on iPhone, Android & PC",
+      "guideParagraphs": [
+        "If you have ever tried saving a video directly from Reddit, you know that Reddit separates the video picture from the audio track using DASH streaming on v.redd.it. Saving the raw video URL alone leaves you with a silent clip.",
+        "Save Vibe Reddit Video Downloader solves this automatically. Paste any public Reddit post link or mobile /s/ share URL above, and our extractor locates the highest-resolution video stream along with its matching audio track, merging them into a universal fast-start MP4 file.",
+        "Everything works directly inside your mobile or desktop browser with zero app installations, zero Reddit account login, and full compatibility with iPhone Safari, Android Chrome, Windows, and macOS."
+      ],
+      "supportedFormats": [
+        "reddit.com/r/.../comments/... full post links",
+        "Mobile Reddit share links (reddit.com/r/.../s/...)",
+        "Short redd.it/... and direct v.redd.it/... URLs",
+        "1080p Full HD, 720p HD, 480p & 360p MP4 with Audio",
+        "Direct M4A / MP3 Audio Extraction & Reddit GIFs"
+      ],
+      "howToSteps": [
+        {
+          "title": "Copy the Reddit Post Link",
+          "description": "Open the Reddit app or website, tap Share on the video post you want to save, and select Copy Link."
+        },
+        {
+          "title": "Paste Link Into Save Vibe",
+          "description": "Paste your Reddit URL into the box above and press Download so Save Vibe can fetch and pair the video and audio streams."
+        },
+        {
+          "title": "Download HD MP4 With Sound",
+          "description": "Pick your desired resolution (1080p, 720p, or SD MP4) or audio option and save the merged file straight to your device."
+        }
+      ],
+      "faqs": [
+        {
+          "question": "Why do downloaded Reddit videos usually have no sound?",
+          "answer": "Reddit hosts video and audio in separate v.redd.it streams. Save Vibe automatically combines both streams into a single MP4 file so your downloaded video always includes audio."
+        },
+        {
+          "question": "Does Save Vibe support Reddit mobile share links (/s/)?",
+          "answer": "Yes! You can paste mobile share URLs (/r/subreddit/s/...), standard reddit.com post links, old.reddit.com URLs, redd.it short links, or v.redd.it links."
+        },
+        {
+          "question": "Can I download Reddit videos on iPhone and Android?",
+          "answer": "Yes. Save Vibe works directly in Safari on iPhone/iPad and Chrome on Android without needing any third-party app or bot."
+        },
+        {
+          "question": "Can I download videos from private or quarantined subreddits?",
+          "answer": "No. Save Vibe only downloads publicly accessible Reddit posts and respects subreddit privacy settings."
+        }
+      ],
+      "seoTitle": "Reddit Video Downloader With Audio HD - Save Vibe",
+      "seoDescription": "Download Reddit videos with audio in 1080p HD MP4 or extract audio with Save Vibe. Works with reddit.com, v.redd.it, redd.it, and Reddit share links.",
+      "seoKeywords": [
+        "Reddit video downloader",
+        "Download Reddit video with sound",
+        "Reddit video downloader with audio",
+        "v.redd.it downloader HD",
+        "Save Reddit videos MP4",
+        "Reddit GIF downloader"
+      ],
+      "ogTitle": "Reddit Video Downloader With Audio HD - Save Vibe",
+      "ogDescription": "Save Reddit videos and v.redd.it clips with full audio merged in 1080p/720p HD MP4. Free, fast, and works on mobile and desktop.",
+      "ogImageUrl": "https://savevibe.bond/og-image.png",
+      "updatedAt": "2026-12-20T14:23:49.288Z"
+    },
+    {
+      "id": "content-bn-reddit",
+      "languageCode": "bn",
+      "pageSlug": "reddit",
+      "heroTitle": "সাউন্ডসহ রেডিট ভিডিও ডাউনলোড করুন HD-তে",
+      "heroSubtitle": "যেকোনো পাবলিক রেডিট ভিডিও, v.redd.it ক্লিপ এবং GIF অরিজিনাল অডিওসহ 1080p বা 720p HD MP4 ফরম্যাটে সেভ করুন। নিচে রেডিট পোস্ট বা শেয়ার লিংক পেস্ট করুন।",
+      "placeholder": "রেডিট ভিডিও পোস্টের লিংক পেস্ট করুন (যেমন: https://www.reddit.com/r/...)...",
+      "featuresSubtitle": "রেডিটের আলাদা ভিডিও ও অডিও স্ট্রিম স্বয়ংক্রিয়ভাবে একত্রিত করে পরিষ্কার HD MP4 ডাউনলোডের জন্য তৈরি",
+      "features": [
+        {
+          "title": "অটোমেটিক অডিও মার্জিং",
+          "description": "রেডিটের ভিডিও ও সাউন্ড v.redd.it-এ আলাদা থাকে। Save Vibe দুটো স্ট্রিমকে স্বয়ংক্রিয়ভাবে মার্জ করে দেয় যাতে ভিডিওতে সবসময় স্পষ্ট সাউন্ড থাকে।"
+        },
+        {
+          "title": "সর্বোচ্চ 1080p Full HD MP4",
+          "description": "রেডিট পোস্ট অনুযায়ী 1080p, 720p, 480p বা 360p MP4 ভিডিও এবং আলাদা অডিও ফাইল এক ক্লিকেই ডাউনলোড করার সুবিধা।"
+        },
+        {
+          "title": "সব ধরনের রেডিট লিংক সাপোর্ট",
+          "description": "reddit.com/r/... পোস্ট লিংক, মোবাইল অ্যাপের /s/... শেয়ার লিংক, old.reddit.com, redd.it এবং সরাসরি v.redd.it লিংকও কাজ করে।"
+        }
+      ],
+      "guideBadge": "সাউন্ডসহ রেডিট ভিডিও গাইড",
+      "guideTitle": "iPhone, Android ও কম্পিউটারে সাউন্ডসহ রেডিট ভিডিও ডাউনলোড করার নিয়ম",
+      "guideParagraphs": [
+        "রেডিট থেকে সাধারণভাবে ভিডিও সেভ করতে গেলে অনেক সময় সাউন্ড ছাড়া মিউট ভিডিও ডাউনলোড হয়। এর কারণ হলো রেডিটের v.redd.it সার্ভার ভিডিও এবং অডিও ট্র্যাককে আলাদা DASH ফরম্যাটে রাখে।",
+        "Save Vibe রেডিট ভিডিও ডাউনলোডার এই সমস্যার স্বয়ংক্রিয় সমাধান দেয়। আপনি যেকোনো পাবলিক রেডিট পোস্টের লিংক বা মোবাইল /s/ শেয়ার লিংক পেস্ট করলেই আমাদের সিস্টেম সর্বোচ্চ কোয়ালিটির ভিডিও এবং তার অডিও ট্র্যাক একসাথে যুক্ত করে একটি সম্পূর্ণ MP4 ফাইল তৈরি করে দেয়।",
+        "কোনো অ্যাপ ইনস্টল, বট ট্যাগ বা রেডিট অ্যাকাউন্ট লগইন ছাড়াই Android Chrome, iPhone Safari, Windows এবং Mac ব্রাউজার থেকে সরাসরি ব্যবহার করা যায়।"
+      ],
+      "supportedFormats": [
+        "reddit.com/r/.../comments/... পূর্ণাঙ্গ পোস্ট লিংক",
+        "মোবাইল শেয়ার লিংক (reddit.com/r/.../s/...)",
+        "redd.it/... ও v.redd.it/... শর্ট ও ডাইরেক্ট লিংক",
+        "সাউন্ডসহ 1080p Full HD, 720p HD, 480p ও 360p MP4",
+        "M4A / MP3 অডিও এক্সট্র্যাকশন ও রেডিট GIF"
+      ],
+      "howToSteps": [
+        {
+          "title": "রেডিট পোস্টের লিংক কপি করুন",
+          "description": "Reddit অ্যাপ বা ওয়েবসাইট থেকে যে পাবলিক ভিডিও পোস্টটি সেভ করতে চান, তার Share বাটনে ট্যাপ করে Copy Link করুন।"
+        },
+        {
+          "title": "Save Vibe বক্সে লিংক পেস্ট করুন",
+          "description": "উপরের ইনপুট বক্সে রেডিট লিংকটি পেস্ট করে \"ডাউনলোড করুন\" বাটনে ক্লিক করুন যাতে ভিডিও ও অডিও স্ট্রিম প্রসেস হয়।"
+        },
+        {
+          "title": "সাউন্ডসহ HD MP4 সেভ করুন",
+          "description": "আপনার পছন্দের রেজোলিউশন (1080p, 720p বা SD MP4) কিংবা অডিও অপশন বেছে সরাসরি ডিভাইসে সেভ করুন।"
+        }
+      ],
+      "faqs": [
+        {
+          "question": "অন্য সাইট থেকে রেডিট ভিডিও নামালে সাউন্ড থাকে না, এখানে কি থাকবে?",
+          "answer": "হ্যাঁ! রেডিটের v.redd.it ভিডিওতে অডিও আলাদা ফাইলে থাকে। Save Vibe স্বয়ংক্রিয়ভাবে ভিডিও এবং অডিও একসাথে মার্জ করে সাউন্ডসহ MP4 দেয়।"
+        },
+        {
+          "question": "রেডিট মোবাইল অ্যাপের শেয়ার লিংক (/s/) কি এখানে কাজ করে?",
+          "answer": "হ্যাঁ, স্ট্যান্ডার্ড reddit.com লিংক ছাড়াও মোবাইল /s/ শেয়ার লিংক, redd.it এবং v.redd.it লিংক সম্পূর্ণ সাপোর্ট করে।"
+        },
+        {
+          "question": "iPhone ও Android-এ কি কোনো অ্যাপ লাগবে?",
+          "answer": "না, কোনো অ্যাপ বা রেডিট বট ছাড়াই সরাসরি আপনার ফোনের Safari বা Chrome ব্রাউজার থেকেই ডাউনলোড করতে পারবেন।"
+        },
+        {
+          "question": "আমি কি প্রাইভেট সাবরেডিটের ভিডিও ডাউনলোড করতে পারব?",
+          "answer": "না, ব্যবহারকারীর নিরাপত্তা ও প্রাইভেসির জন্য শুধুমাত্র পাবলিক রেডিট পোস্টের ভিডিওই ডাউনলোড করা যায়।"
+        }
+      ],
+      "seoTitle": "রেডিট ভিডিও ডাউনলোডার - সাউন্ডসহ HD MP4 ফ্রি সেভ করুন | Save Vibe",
+      "seoDescription": "সাউন্ডসহ রেডিট ভিডিও, v.redd.it ক্লিপ এবং GIF ডাউনলোড করুন 1080p HD MP4 ফরম্যাটে। মোবাইল ও পিসির জন্য দ্রুত, সহজ ও সম্পূর্ণ ফ্রি Save Vibe রেডিট সেভার।",
+      "seoKeywords": [
+        "রেডিট ভিডিও ডাউনলোডার",
+        "সাউন্ডসহ রেডিট ভিডিও ডাউনলোড",
+        "Reddit video downloader বাংলা",
+        "v.redd.it ডাউনলোডার",
+        "রেডিট ভিডিও অডিওসহ সেভ",
+        "রেডিট GIF ডাউনলোড"
+      ],
+      "ogTitle": "সাউন্ডসহ রেডিট ভিডিও ডাউনলোডার (HD MP4) | Save Vibe",
+      "ogDescription": "রেডিটের v.redd.it ভিডিও ও অডিও একসাথে মার্জ করে 1080p/720p HD MP4 হিসেবে ডাউনলোড করুন—কোনো অ্যাপ বা লগইন ছাড়াই।",
+      "ogImageUrl": "https://savevibe.bond/og-image.png",
+      "updatedAt": "2026-12-20T14:23:49.288Z"
     }
   ],
   "platformConfigs": [

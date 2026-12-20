@@ -1,12 +1,17 @@
 import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import '../globals.css';
-import { SITE_URL, OG_IMAGE_URL, getMetadataBase } from '@/lib/seo-data';
+import {
+  SITE_URL,
+  OG_IMAGE_URL,
+  BRAND_ICONS,
+  extractVerificationMeta,
+  getMetadataBase,
+} from '@/lib/seo-data';
 import { getActiveLanguagesCached, getGlobalSettingsCached } from '@/lib/cms-store';
 import { MaintenanceView } from '@/components/MaintenanceView';
 import { CustomScriptInjector } from '@/components/CustomScriptInjector';
 import { ActiveLanguagesProvider } from '@/components/ActiveLanguagesProvider';
-import { isYouTubeDownloaderEnabled } from '@/lib/feature-flags';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -21,58 +26,53 @@ const jetbrainsMono = JetBrains_Mono({
   display: 'swap',
 });
 
-const SEARCH_LOGO_96 = '/favicons/search-logo-96.png';
-const SEARCH_LOGO_192 = '/favicons/search-logo-192.png';
-const SEARCH_LOGO_APPLE = '/favicons/apple-touch-icon.png';
-
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   themeColor: '#1877F2',
 };
 
-const ROOT_DESCRIPTION = isYouTubeDownloaderEnabled()
-  ? 'Download Facebook, YouTube, Instagram, TikTok, and Reddit videos free in HD MP4 or MP3 with Save Vibe. Fast, secure, ad-free, and no login required.'
-  : 'Download Facebook, Instagram, TikTok, and Reddit videos free in HD MP4 or MP3 with Save Vibe. Fast, secure, ad-free, and no login required.';
+const ROOT_DESCRIPTION =
+  'Save Vibe is a free all-in-one online social media video downloader. Save public HD MP4 videos or MP3 audio cleanly with no ads or login.';
 
-export const metadata: Metadata = {
-  metadataBase: getMetadataBase(),
-  title: {
-    default: 'Save Vibe - Free Social Media Video Downloader Online',
-    template: '%s | Save Vibe',
-  },
-  description: ROOT_DESCRIPTION,
-  icons: {
-    icon: [
-      { url: SEARCH_LOGO_96, sizes: '96x96', type: 'image/png' },
-      { url: SEARCH_LOGO_192, sizes: '192x192', type: 'image/png' },
-    ],
-    shortcut: '/favicon.ico',
-    apple: SEARCH_LOGO_APPLE,
-  },
-  openGraph: {
-    title: 'Save Vibe - Free Social Media Video Downloader Online',
+export async function generateMetadata(): Promise<Metadata> {
+  const globalSettings = await getGlobalSettingsCached();
+  const verification = extractVerificationMeta(globalSettings.headScripts);
+  const siteName = globalSettings.siteName || 'Save Vibe';
+
+  return {
+    metadataBase: getMetadataBase(),
+    title: {
+      default: `${siteName} - Free Social Media Video Downloader Online`,
+      template: `%s | ${siteName}`,
+    },
     description: ROOT_DESCRIPTION,
-    type: 'website',
-    siteName: 'Save Vibe',
-    url: SITE_URL,
-    locale: 'en_US',
-    images: [
-      {
-        url: OG_IMAGE_URL,
-        width: 1200,
-        height: 630,
-        alt: 'Save Vibe - Free Social Media Video Downloader',
-      },
-    ],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Save Vibe - Free Social Media Video Downloader Online',
-    description: ROOT_DESCRIPTION,
-    images: [OG_IMAGE_URL],
-  },
-};
+    icons: BRAND_ICONS,
+    ...(verification ? { verification } : {}),
+    openGraph: {
+      title: `${siteName} - Free Social Media Video Downloader Online`,
+      description: ROOT_DESCRIPTION,
+      type: 'website',
+      siteName,
+      url: `${SITE_URL}/`,
+      locale: 'en_US',
+      images: [
+        {
+          url: OG_IMAGE_URL,
+          width: 1200,
+          height: 630,
+          alt: `${siteName} - Free Social Media Video Downloader`,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${siteName} - Free Social Media Video Downloader Online`,
+      description: ROOT_DESCRIPTION,
+      images: [OG_IMAGE_URL],
+    },
+  };
+}
 
 export default async function EnRootLayout({ children }: { children: React.ReactNode }) {
   const [globalSettings, activeLanguages] = await Promise.all([

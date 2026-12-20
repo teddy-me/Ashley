@@ -120,33 +120,6 @@ export const Header: React.FC<HeaderProps> = ({
   const activeThemeClass = getPlatformConfig(activePlatform).themeClass;
   const homeHref = getLocalizedPath('/', resolvedLocale);
 
-  // Sync browser tab SVG favicon cleanly on client-side navigation for platform pages
-  useEffect(() => {
-    let svgIconLink = document.getElementById('savevibe-tab-favicon') as HTMLLinkElement | null;
-
-    if (activePlatform === 'home') {
-      if (svgIconLink) {
-        svgIconLink.remove();
-      }
-      return;
-    }
-
-    const faviconUrl = PLATFORMS[activePlatform].faviconPath;
-
-    if (!svgIconLink) {
-      svgIconLink = document.createElement('link');
-      svgIconLink.id = 'savevibe-tab-favicon';
-      svgIconLink.rel = 'icon';
-      svgIconLink.type = 'image/svg+xml';
-      svgIconLink.setAttribute('sizes', 'any');
-      document.head.prepend(svgIconLink);
-    }
-
-    if (svgIconLink.getAttribute('href') !== faviconUrl) {
-      svgIconLink.setAttribute('href', faviconUrl);
-    }
-  }, [activePlatform]);
-
   // Reset menu on route change
   const [prevPathname, setPrevPathname] = useState(pathname);
   if (pathname !== prevPathname) {
@@ -184,6 +157,7 @@ export const Header: React.FC<HeaderProps> = ({
     {
       id: 'facebook' as PlatformType,
       label: isBn ? 'ফেসবুক' : 'Facebook',
+      title: isBn ? 'ফেসবুক ভিডিও ডাউনলোডার' : 'Facebook Video Downloader',
       path: getLocalizedPath(PLATFORMS.facebook.path, resolvedLocale),
       icon: Facebook,
       colorClass: 'text-[#1877F2]',
@@ -195,6 +169,7 @@ export const Header: React.FC<HeaderProps> = ({
           {
             id: 'youtube' as PlatformType,
             label: isBn ? 'ইউটিউব' : 'YouTube',
+            title: isBn ? 'ইউটিউব ভিডিও ডাউনলোডার' : 'YouTube Video Downloader',
             path: getLocalizedPath(PLATFORMS.youtube.path, resolvedLocale),
             icon: Youtube,
             colorClass: 'text-red-600',
@@ -206,6 +181,7 @@ export const Header: React.FC<HeaderProps> = ({
     {
       id: 'instagram' as PlatformType,
       label: isBn ? 'ইনস্টাগ্রাম' : 'Instagram',
+      title: isBn ? 'ইনস্টাগ্রাম ভিডিও ও রিলস ডাউনলোডার' : 'Instagram Video & Reels Downloader',
       path: getLocalizedPath(PLATFORMS.instagram.path, resolvedLocale),
       icon: Instagram,
       colorClass: 'text-[#E1306C]',
@@ -215,6 +191,7 @@ export const Header: React.FC<HeaderProps> = ({
     {
       id: 'tiktok' as PlatformType,
       label: isBn ? 'টিকটক' : 'TikTok',
+      title: isBn ? 'ওয়াটারমার্ক ছাড়া টিকটক ভিডিও ডাউনলোডার' : 'TikTok Video Downloader Without Watermark',
       path: getLocalizedPath(PLATFORMS.tiktok.path, resolvedLocale),
       icon: TikTokIcon,
       colorClass: 'text-slate-900',
@@ -224,6 +201,7 @@ export const Header: React.FC<HeaderProps> = ({
     {
       id: 'reddit' as PlatformType,
       label: isBn ? 'রেডিট' : 'Reddit',
+      title: isBn ? 'সাউন্ডসহ রেডিট ভিডিও ডাউনলোডার' : 'Reddit Video Downloader With Audio',
       path: getLocalizedPath(PLATFORMS.reddit.path, resolvedLocale),
       icon: Flame,
       colorClass: 'text-[#FF4500]',
@@ -233,6 +211,7 @@ export const Header: React.FC<HeaderProps> = ({
     {
       id: 'youtube-transcript',
       label: isBn ? 'ট্রান্সক্রিপ্ট' : 'YT Transcript',
+      title: isBn ? 'ইউটিউব ট্রান্সক্রিপ্ট ডাউনলোডার' : 'YouTube Transcript Downloader',
       path: getLocalizedPath('/youtube-transcript', resolvedLocale),
       icon: FileText,
       colorClass: 'text-red-600',
@@ -242,6 +221,7 @@ export const Header: React.FC<HeaderProps> = ({
     {
       id: 'blog',
       label: isBn ? 'ব্লগ' : 'Blog',
+      title: isBn ? 'Save Vibe ব্লগ ও গাইড' : 'Save Vibe Blog & Guides',
       path: getLocalizedPath('/blog', resolvedLocale),
       icon: BookOpen,
       colorClass: 'text-[#1877F2]',
@@ -364,6 +344,8 @@ export const Header: React.FC<HeaderProps> = ({
                 <Link
                   key={item.id}
                   href={item.path}
+                  title={item.title}
+                  aria-label={item.title}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 flex items-center gap-2 whitespace-nowrap shrink-0 ${
                     isActive
                       ? `${item.activeBg} border ${item.activeBorder} shadow-2xs`

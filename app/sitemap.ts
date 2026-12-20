@@ -1,5 +1,5 @@
 import { MetadataRoute } from 'next';
-import { SITE_URL } from '@/lib/seo-data';
+import { buildCanonicalUrl } from '@/lib/seo-data';
 import { getActiveLanguagesCached, listBlogPosts } from '@/lib/cms-store';
 import { isYouTubeDownloaderEnabled } from '@/lib/feature-flags';
 
@@ -41,14 +41,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const languages: Record<string, string> = {};
     for (const lang of activeLanguages) {
       const prefix = lang.code === 'en' ? '' : `/${lang.code}`;
-      languages[lang.hreflang] = `${SITE_URL}${prefix}${route.subPath}`;
+      languages[lang.hreflang] = buildCanonicalUrl(`${prefix}${route.subPath}` || '/');
     }
-    languages['x-default'] = `${SITE_URL}${route.subPath}`;
+    languages['x-default'] = buildCanonicalUrl(route.subPath || '/');
 
     for (const lang of activeLanguages) {
       const prefix = lang.code === 'en' ? '' : `/${lang.code}`;
       entries.push({
-        url: `${SITE_URL}${prefix}${route.subPath}`,
+        url: buildCanonicalUrl(`${prefix}${route.subPath}` || '/'),
         lastModified,
         changeFrequency: route.changeFrequency,
         priority: route.priority,
@@ -64,7 +64,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (!activeLangCodes.has(langCode)) continue;
     const prefix = langCode === 'en' ? '' : `/${langCode}`;
     entries.push({
-      url: `${SITE_URL}${prefix}/blog/${post.slug}`,
+      url: buildCanonicalUrl(`${prefix}/blog/${post.slug}`),
       lastModified: new Date(post.updatedAt || post.publishedAt),
       changeFrequency: 'weekly',
       priority: 0.7,

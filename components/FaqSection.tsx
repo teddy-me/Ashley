@@ -133,33 +133,38 @@ export const FaqSection: React.FC<FaqSectionProps> = ({
           {seoInfo.faqs.map((faq, idx) => {
             const isOpen = openIndex === idx;
             return (
-              <div
+              <details
                 key={idx}
-                className="bg-white rounded-xl border border-slate-200/80 shadow-2xs transition-all duration-200 overflow-hidden"
+                open={isOpen}
+                onToggle={(e) => {
+                  const target = e.currentTarget;
+                  if (target.open && openIndex !== idx) {
+                    setOpenIndex(idx);
+                  } else if (!target.open && openIndex === idx) {
+                    setOpenIndex(null);
+                  }
+                }}
+                className="group bg-white rounded-xl border border-slate-200/80 shadow-2xs transition-all duration-200 overflow-hidden"
               >
-                <button
-                  type="button"
-                  onClick={() => toggleFaq(idx)}
-                  aria-expanded={isOpen}
-                  className="w-full flex items-center justify-between p-4 text-left font-semibold text-[#1E293B] text-xs sm:text-sm focus:outline-none focus:bg-slate-50/80"
+                <summary
+                  onClick={(e) => {
+                    e.preventDefault();
+                    toggleFaq(idx);
+                  }}
+                  className="w-full list-none flex items-center justify-between p-4 text-left font-semibold text-[#1E293B] text-xs sm:text-sm cursor-pointer focus:outline-none focus:bg-slate-50/80 [&::-webkit-details-marker]:hidden"
                 >
                   <span className="pr-4">{faq.question}</span>
                   <ChevronDown
+                    aria-hidden="true"
                     className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
                       isOpen ? 'rotate-180 text-blue-600' : ''
                     }`}
                   />
-                </button>
-                <div
-                  className={
-                    isOpen
-                      ? 'px-4 pb-4 pt-2 text-xs text-slate-600 leading-relaxed border-t border-slate-100 bg-slate-50/30 block'
-                      : 'hidden'
-                  }
-                >
+                </summary>
+                <div className="px-4 pb-4 pt-2 text-xs text-slate-600 leading-relaxed border-t border-slate-100 bg-slate-50/30">
                   {faq.answer}
                 </div>
-              </div>
+              </details>
             );
           })}
           </div>

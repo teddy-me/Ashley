@@ -1,12 +1,19 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { generateTranscriptMetadata, generateTranscriptJsonLd } from '@/lib/seo-data';
+import {
+  buildCmsJsonLdSchemas,
+  generateCmsPageMetadata,
+  getPublicPageBootstrap,
+} from '@/lib/cms-seo';
 import { TranscriptPageClient } from '@/components/TranscriptPageClient';
 
-export const metadata: Metadata = generateTranscriptMetadata('bn');
+export async function generateMetadata(): Promise<Metadata> {
+  return generateCmsPageMetadata('youtube-transcript', 'bn');
+}
 
-export default function BnYouTubeTranscriptPage() {
-  const schemas = generateTranscriptJsonLd('bn');
+export default async function BnYouTubeTranscriptPage() {
+  const { content, siteName } = await getPublicPageBootstrap('bn', 'youtube-transcript');
+  const schemas = buildCmsJsonLdSchemas(content, siteName);
 
   return (
     <>

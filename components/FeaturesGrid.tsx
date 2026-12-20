@@ -1,19 +1,22 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import {
   Video,
   Zap,
   ShieldCheck,
   CheckCircle2,
   Wrench,
+  ArrowUpRight,
 } from 'lucide-react';
 import { PagePlatform } from '@/lib/platforms';
 import { getLocalizedPlatformConfig } from '@/lib/platforms-bn';
 import { getLocalizedSeoData } from '@/lib/seo-data';
 import type { BanglaPlatformSeoConfig } from '@/lib/seo-data-bn';
-import type { Locale } from '@/lib/i18n';
+import { type Locale, getLocalizedPath } from '@/lib/i18n';
 import type { CmsPageContentRecord } from '@/lib/cms-types';
+import { isYouTubeDownloaderEnabled } from '@/lib/feature-flags';
 
 interface FeaturesGridProps {
   platform?: PagePlatform;
@@ -68,6 +71,69 @@ export const FeaturesGrid: React.FC<FeaturesGridProps> = ({
   const showGuide = section === 'all' || section === 'guide';
   const showTroubleshooting =
     (section === 'all' || section === 'troubleshooting') && hasTroubleshooting;
+
+  const youtubeEnabled = isYouTubeDownloaderEnabled();
+  const toolLinks = [
+    {
+      id: 'facebook',
+      href: getLocalizedPath('/facebook', locale),
+      title: isBn ? 'ফেসবুক ভিডিও ডাউনলোডার' : 'Facebook Video Downloader',
+      desc: isBn
+        ? 'পাবলিক FB ভিডিও, রিলস ও Watch ক্লিপ 1080p HD MP4 বা MP3 ফরম্যাটে।'
+        : 'Save public FB videos, Reels & Watch clips in 1080p HD MP4 or MP3.',
+      accent: 'text-[#1877F2] bg-blue-50 border-blue-100',
+    },
+    ...(youtubeEnabled
+      ? [
+          {
+            id: 'youtube',
+            href: getLocalizedPath('/youtube', locale),
+            title: isBn ? 'ইউটিউব ভিডিও ডাউনলোডার' : 'YouTube Video Downloader',
+            desc: isBn
+              ? 'ইউটিউব ভিডিও, শর্টস ও অডিও 4K/1080p MP4 বা MP3-তে সেভ করুন।'
+              : 'Download YouTube videos, Shorts & audio in 4K/1080p MP4 or MP3.',
+            accent: 'text-red-600 bg-red-50 border-red-100',
+          },
+        ]
+      : []),
+    {
+      id: 'instagram',
+      href: getLocalizedPath('/instagram', locale),
+      title: isBn ? 'ইনস্টাগ্রাম রিলস ডাউনলোডার' : 'Instagram Reels Downloader',
+      desc: isBn
+        ? 'অরিজিনাল HD কোয়ালিটিতে ইনস্টাগ্রাম রিলস, IGTV ও ভিডিও পোস্ট।'
+        : 'Save Instagram Reels, IGTV & video posts in original HD MP4.',
+      accent: 'text-[#E1306C] bg-pink-50 border-pink-100',
+    },
+    {
+      id: 'tiktok',
+      href: getLocalizedPath('/tiktok', locale),
+      title: isBn ? 'টিকটক ভিডিও ডাউনলোডার' : 'TikTok Video Downloader',
+      desc: isBn
+        ? 'ওয়াটারমার্ক ছাড়াই পরিষ্কার HD ও স্ট্যান্ডার্ড টিকটক MP4।'
+        : 'Clean watermark-free TikTok videos in HD & standard MP4.',
+      accent: 'text-slate-900 bg-slate-100 border-slate-200',
+    },
+    {
+      id: 'reddit',
+      href: getLocalizedPath('/reddit', locale),
+      title: isBn ? 'রেডিট ভিডিও ডাউনলোডার' : 'Reddit Video Downloader',
+      desc: isBn
+        ? 'v.redd.it ভিডিও ও অডিও মার্জ করে সাউন্ডসহ HD MP4 সেভ করুন।'
+        : 'Merge v.redd.it video and audio into ready-to-play HD MP4.',
+      accent: 'text-[#FF4500] bg-orange-50 border-orange-100',
+    },
+    {
+      id: 'youtube-transcript',
+      href: getLocalizedPath('/youtube-transcript', locale),
+      title: isBn ? 'ইউটিউব ট্রান্সক্রিপ্ট ডাউনলোডার' : 'YouTube Transcript Downloader',
+      desc: isBn
+        ? 'টাইমস্ট্যাম্পসহ ক্যাপশন বের, অনুবাদ ও TXT/SRT/VTT/PDF এক্সপোর্ট।'
+        : 'Extract time-synced captions, translate & export TXT, SRT, VTT, PDF.',
+      accent: 'text-red-600 bg-red-50 border-red-100',
+    },
+  ];
+  const siblingToolLinks = toolLinks.filter((t) => t.id !== platform);
 
   return (
     <section
@@ -147,6 +213,53 @@ export const FeaturesGrid: React.FC<FeaturesGridProps> = ({
               ))}
             </ul>
           </div>
+
+          {isHome ? (
+            <div className="pt-4 border-t border-slate-100 space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                {isBn
+                  ? 'ডেডিকেটেড প্ল্যাটফর্ম টুলসমূহ'
+                  : 'Dedicated Platform Video Downloaders'}
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {toolLinks.map((tool) => (
+                  <Link
+                    key={tool.id}
+                    href={tool.href}
+                    className="group p-3.5 rounded-xl bg-slate-50/70 hover:bg-white border border-slate-200/80 hover:border-slate-300 shadow-2xs hover:shadow-sm transition-all flex flex-col gap-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`text-xs font-semibold px-2 py-0.5 rounded-md border ${tool.accent}`}
+                      >
+                        {tool.title}
+                      </span>
+                      <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-700 shrink-0 transition-colors" />
+                    </div>
+                    <p className="text-xs text-slate-600 leading-relaxed">{tool.desc}</p>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="pt-4 border-t border-slate-100 space-y-2.5">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                {isBn ? 'অন্যান্য ফ্রি ডাউনলোডার টুল' : 'Explore Other Save Vibe Tools'}
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                {siblingToolLinks.map((tool) => (
+                  <Link
+                    key={tool.id}
+                    href={tool.href}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-xs font-medium text-slate-700 hover:text-slate-900 transition-colors"
+                  >
+                    <span>{tool.title}</span>
+                    <ArrowUpRight className="w-3 h-3 text-slate-400" />
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
         </article>
       )}
 

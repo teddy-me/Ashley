@@ -27,6 +27,19 @@ export function CustomScriptInjector({ headScripts, bodyScripts }: CustomScriptI
         if (node.nodeType !== Node.ELEMENT_NODE) return;
         const el = node as HTMLElement;
 
+        if (el.tagName === 'META') {
+          const metaName = (el.getAttribute('name') || '').toLowerCase();
+          if (
+            metaName === 'google-site-verification' ||
+            metaName === 'yandex-verification' ||
+            metaName === 'msvalidate.01' ||
+            metaName === 'facebook-domain-verification' ||
+            metaName === 'p:domain_verify'
+          ) {
+            return;
+          }
+        }
+
         if (el.tagName === 'SCRIPT') {
           const scriptEl = document.createElement('script');
           Array.from(el.attributes).forEach((attr) => {

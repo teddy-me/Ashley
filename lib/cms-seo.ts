@@ -5,8 +5,13 @@ import {
   getPageContentCached,
 } from './cms-store';
 import type { CmsLanguageRecord, CmsPageContentRecord, CmsPageSlug } from './cms-types';
-import { PLATFORMS, PagePlatform } from './platforms';
-import { SITE_URL, OG_IMAGE_URL } from './seo-data';
+import {
+  SITE_URL,
+  OG_IMAGE_URL,
+  buildCanonicalUrl,
+  ensureBrandInTitle,
+  mapOgLocale,
+} from './seo-data';
 import { isYouTubeDownloaderEnabled } from './feature-flags';
 
 function sanitizeYouTubeVideoMentions(text: string): string {
@@ -71,6 +76,35 @@ function buildSlugPath(langCode: string, slug: CmsPageSlug): string {
   return `/${langCode}${base}`;
 }
 
+const SLUG_BREADCRUMB_NAMES_EN: Record<CmsPageSlug, string> = {
+  home: 'Home',
+  facebook: 'Facebook Video Downloader',
+  youtube: 'YouTube Video Downloader',
+  instagram: 'Instagram Video Downloader',
+  tiktok: 'TikTok Video Downloader',
+  reddit: 'Reddit Video Downloader',
+  'youtube-transcript': 'YouTube Transcript Downloader',
+};
+
+const SLUG_BREADCRUMB_NAMES_BN: Record<CmsPageSlug, string> = {
+  home: 'হোম',
+  facebook: 'ফেসবুক ভিডিও ডাউনলোডার',
+  youtube: 'ইউটিউব ভিডিও ডাউনলোডার',
+  instagram: 'ইনস্টাগ্রাম ভিডিও ডাউনলোডার',
+  tiktok: 'টিকটক ভিডিও ডাউনলোডার',
+  reddit: 'রেডিট ভিডিও ডাউনলোডার',
+  'youtube-transcript': 'ইউটিউব ট্রান্সক্রিপ্ট ডাউনলোডার',
+};
+
+function getSoftwareAppName(slug: CmsPageSlug, langCode: string, siteName: string): string {
+  const isBn = langCode === 'bn';
+  if (slug === 'home') {
+    return isBn ? `${siteName} ভিডিও ডাউনলোডার` : `${siteName} Video Downloader`;
+  }
+  const label = isBn ? SLUG_BREADCRUMB_NAMES_BN[slug] : SLUG_BREADCRUMB_NAMES_EN[slug];
+  return `${siteName} ${label}`;
+}
+
 export async function generateCmsPageMetadata(
   slug: CmsPageSlug,
   langCode: string
@@ -91,33 +125,31 @@ export async function generateCmsPageMetadata(
   ]);
   const content = sanitizeHomeContentWhenYouTubeDisabled(rawContent);
 
-  const currentPath = buildSlugPath(langCode, slug);
-  const canonicalUrl = `${SITE_URL}${currentPath === '/' ? '/' : currentPath}`;
+  const canonicalUrl = buildCanonicalUrl(buildSlugPath(langCode, slug));
 
   const languages: Record<string, string> = {};
   for (const lang of activeLanguages) {
-    const p = buildSlugPath(lang.code, slug);
-    languages[lang.hreflang] = `${SITE_URL}${p === '/' ? '/' : p}`;
+    languages[lang.hreflang] = buildCanonicalUrl(buildSlugPath(lang.code, slug));
   }
   const defaultLang = activeLanguages.find((l) => l.isDefault) || activeLanguages[0];
-  if (defaultLang) {
-    const defPath = buildSlugPath(defaultLang.code, slug);
-    languages['x-default'] = `${SITE_URL}${defPath === '/' ? '/' : defPath}`;
-  } else {
-    languages['x-default'] = `${SITE_URL}${buildSlugPath('en', slug)}`;
-  }
+  languages['x-default'] = buildCanonicalUrl(
+    buildSlugPath(defaultLang ? defaultLang.code : 'en', slug)
+  );
 
   const ogImage = content.ogImageUrl?.trim() || globalSettings.defaultOgImage || OG_IMAGE_URL;
   const resolvedOgImage = ogImage.startsWith('http') ? ogImage : `${SITE_URL}${ogImage}`;
   const siteName = globalSettings.siteName || 'Save Vibe';
-  const platformConfig =
-    slug !== 'home' && slug !== 'youtube-transcript'
-      ? PLATFORMS[slug as Exclude<PagePlatform, 'home'>]
-      : null;
+  const brandedTitle = ensureBrandInTitle(content.seoTitle, siteName);
+  const brandedOgTitle = ensureBrandInTitle(content.ogTitle || content.seoTitle, siteName);
+  const ogLocale = mapOgLocale(langCode);
+  const alternateLocales = activeLanguages
+    .filter((l) => l.code !== langCode)
+    .map((l) => mapOgLocale(l.code))
+    .filter((loc, idx, arr) => loc !== ogLocale && arr.indexOf(loc) === idx);
 
   return {
     title: {
-      absolute: content.seoTitle,
+      absolute: brandedTitle,
     },
     description: content.seoDescription,
     keywords: content.seoKeywords,
@@ -125,42 +157,38 @@ export async function generateCmsPageMetadata(
       canonical: canonicalUrl,
       languages,
     },
-    icons: platformConfig
-      ? {
-          icon: [
-            { url: platformConfig.faviconPath, type: 'image/svg+xml' },
-            { url: globalSettings.faviconUrl || '/favicons/search-logo-96.png' },
-          ],
-          shortcut: globalSettings.faviconUrl || '/favicon.ico',
-          apple: '/favicons/apple-touch-icon.png',
-        }
-      : {
-          icon: [
-            { url: globalSettings.logoUrl || '/favicons/search-logo-96.png', sizes: '96x96', type: 'image/png' },
-            { url: '/favicons/search-logo-192.png', sizes: '192x192', type: 'image/png' },
-          ],
-          shortcut: globalSettings.faviconUrl || '/favicon.ico',
-          apple: '/favicons/apple-touch-icon.png',
+    icons: {
+      icon: [
+        {
+          url: globalSettings.logoUrl || '/favicons/search-logo-96.png',
+          sizes: '96x96',
+          type: 'image/png',
         },
+        { url: '/favicons/search-logo-192.png', sizes: '192x192', type: 'image/png' },
+      ],
+      shortcut: globalSettings.faviconUrl || '/favicon.ico',
+      apple: '/favicons/apple-touch-icon.png',
+    },
     openGraph: {
-      title: content.ogTitle || content.seoTitle,
+      title: brandedOgTitle,
       description: content.ogDescription || content.seoDescription,
       url: canonicalUrl,
       siteName,
       type: 'website',
-      locale: langCode,
+      locale: ogLocale,
+      ...(alternateLocales.length > 0 ? { alternateLocale: alternateLocales } : {}),
       images: [
         {
           url: resolvedOgImage,
           width: 1200,
           height: 630,
-          alt: content.ogTitle || content.seoTitle,
+          alt: brandedOgTitle,
         },
       ],
     },
     twitter: {
       card: 'summary_large_image',
-      title: content.ogTitle || content.seoTitle,
+      title: brandedOgTitle,
       description: content.ogDescription || content.seoDescription,
       images: [resolvedOgImage],
     },
@@ -182,35 +210,63 @@ export function buildCmsJsonLdSchemas(
   content: CmsPageContentRecord,
   siteName: string = 'Save Vibe'
 ) {
-  const pagePath = buildSlugPath(content.languageCode, content.pageSlug);
-  const pageUrl = `${SITE_URL}${pagePath}`;
-  const homePath = buildSlugPath(content.languageCode, 'home');
-  const homeUrl = `${SITE_URL}${homePath}`;
+  const pageUrl = buildCanonicalUrl(buildSlugPath(content.languageCode, content.pageSlug));
+  const homeUrl = buildCanonicalUrl(buildSlugPath(content.languageCode, 'home'));
+  const isRootHome = content.pageSlug === 'home' && content.languageCode === 'en';
+  const isBn = content.languageCode === 'bn';
+  const brandedTitle = ensureBrandInTitle(content.seoTitle, siteName);
+  const breadcrumbLabel = isBn
+    ? SLUG_BREADCRUMB_NAMES_BN[content.pageSlug]
+    : SLUG_BREADCRUMB_NAMES_EN[content.pageSlug];
 
-  const websiteSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'WebSite',
-    '@id': `${SITE_URL}/#website`,
-    url: SITE_URL,
-    name: siteName,
-    description: content.seoDescription,
-    inLanguage: content.languageCode,
-  };
+  // Emit WebSite & Organization ONLY on the root domain homepage per Google Site Name guidelines
+  const websiteSchema = isRootHome
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        '@id': `${SITE_URL}/#website`,
+        url: `${SITE_URL}/`,
+        name: siteName,
+        alternateName: ['savevibe.bond', 'SaveVibe'],
+        description: 'Fast & Free All-in-One Social Media Video Downloader',
+        inLanguage: 'en',
+        publisher: { '@id': `${SITE_URL}/#organization` },
+      }
+    : null;
+
+  const organizationSchema = isRootHome
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'Organization',
+        '@id': `${SITE_URL}/#organization`,
+        name: siteName,
+        alternateName: ['SaveVibe', 'savevibe.bond'],
+        url: `${SITE_URL}/`,
+        logo: {
+          '@type': 'ImageObject',
+          url: `${SITE_URL}/favicons/search-logo-192.png`,
+          width: 192,
+          height: 192,
+        },
+      }
+    : null;
 
   const webPageSchema = {
     '@context': 'https://schema.org',
     '@type': 'WebPage',
     '@id': `${pageUrl}#webpage`,
     url: pageUrl,
-    name: content.seoTitle,
+    name: brandedTitle,
     description: content.seoDescription,
     inLanguage: content.languageCode,
     isPartOf: { '@id': `${SITE_URL}/#website` },
+    breadcrumb: { '@id': `${pageUrl}#breadcrumb` },
   };
 
   const breadcrumbSchema = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
+    '@id': `${pageUrl}#breadcrumb`,
     itemListElement:
       content.pageSlug === 'home'
         ? [
@@ -231,10 +287,29 @@ export function buildCmsJsonLdSchemas(
             {
               '@type': 'ListItem',
               position: 2,
-              name: content.heroTitle,
+              name: breadcrumbLabel,
               item: pageUrl,
             },
           ],
+  };
+
+  const softwareAppSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: getSoftwareAppName(content.pageSlug, content.languageCode, siteName),
+    operatingSystem: 'All',
+    applicationCategory:
+      content.pageSlug === 'youtube-transcript' ? 'UtilitiesApplication' : 'MultimediaApplication',
+    inLanguage: content.languageCode,
+    url: pageUrl,
+    description: content.seoDescription,
+    isPartOf: { '@id': `${SITE_URL}/#website` },
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+      availability: 'https://schema.org/InStock',
+    },
   };
 
   const faqSchema =
@@ -271,7 +346,15 @@ export function buildCmsJsonLdSchemas(
         }
       : null;
 
-  return [websiteSchema, webPageSchema, breadcrumbSchema, faqSchema, howToSchema].filter(Boolean);
+  return [
+    websiteSchema,
+    organizationSchema,
+    webPageSchema,
+    breadcrumbSchema,
+    softwareAppSchema,
+    faqSchema,
+    howToSchema,
+  ].filter(Boolean);
 }
 
 export async function getPublicPageBootstrap(langCode: string, slug: CmsPageSlug): Promise<{

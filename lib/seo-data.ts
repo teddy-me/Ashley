@@ -28,10 +28,7 @@ function normalizeSiteUrl(raw?: string): string | null {
 }
 
 export const SITE_URL =
-  normalizeSiteUrl(process.env.NEXT_PUBLIC_SITE_URL) ||
-  normalizeSiteUrl(process.env.VERCEL_URL) ||
-  normalizeSiteUrl(process.env.APP_URL) ||
-  DEFAULT_SITE_URL;
+  normalizeSiteUrl(process.env.NEXT_PUBLIC_SITE_URL) || DEFAULT_SITE_URL;
 
 export const OG_IMAGE_URL = `${SITE_URL}/og-image.png`;
 
@@ -42,6 +39,109 @@ export function getMetadataBase(): URL {
     return new URL(DEFAULT_SITE_URL);
   }
 }
+
+export function ensureBrandInTitle(rawTitle: string, siteName: string = 'Save Vibe'): string {
+  const title = (rawTitle || '').trim();
+  const brand = (siteName || 'Save Vibe').trim();
+  if (!title) return brand;
+  const escaped = brand.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (new RegExp(`\\b${escaped}\\b`, 'i').test(title)) {
+    return title;
+  }
+  return `${title} | ${brand}`;
+}
+
+const OG_LOCALE_MAP: Record<string, string> = {
+  en: 'en_US',
+  bn: 'bn_BD',
+  hi: 'hi_IN',
+  ur: 'ur_PK',
+  ar: 'ar_SA',
+  es: 'es_ES',
+  fr: 'fr_FR',
+  de: 'de_DE',
+  pt: 'pt_BR',
+  id: 'id_ID',
+  ms: 'ms_MY',
+  vi: 'vi_VN',
+  th: 'th_TH',
+  tr: 'tr_TR',
+  ru: 'ru_RU',
+  ja: 'ja_JP',
+  ko: 'ko_KR',
+  zh: 'zh_CN',
+};
+
+export function mapOgLocale(langCode: string): string {
+  const code = (langCode || 'en').trim().toLowerCase();
+  if (OG_LOCALE_MAP[code]) return OG_LOCALE_MAP[code];
+  const base = code.split('-')[0];
+  if (OG_LOCALE_MAP[base]) return OG_LOCALE_MAP[base];
+  if (/^[a-z]{2}-[a-z]{2}$/.test(code)) {
+    const [lang, region] = code.split('-');
+    return `${lang}_${region.toUpperCase()}`;
+  }
+  return 'en_US';
+}
+
+export function buildCanonicalUrl(path: string): string {
+  const clean = !path || path === '/' ? '/' : path.startsWith('/') ? path.replace(/\/+$/, '') : `/${path.replace(/\/+$/, '')}`;
+  return clean === '/' ? `${SITE_URL}/` : `${SITE_URL}${clean}`;
+}
+
+/**
+ * Extracts Google/Bing/Yandex verification tokens from admin-configured headScripts
+ * so Next.js renders them in initial SSR HTML (instead of only client-side useEffect).
+ */
+export function extractVerificationMeta(headScripts?: string): NonNullable<Metadata['verification']> | undefined {
+  if (!headScripts || !headScripts.trim()) return undefined;
+  const metaRegex = /<meta\s+[^>]*>/gi;
+  const attrRegex = /([a-zA-Z0-9:-]+)\s*=\s*["']([^"']*)["']/g;
+
+  const google: string[] = [];
+  const yandex: string[] = [];
+  const other: Record<string, string[]> = {};
+
+  let match: RegExpExecArray | null;
+  while ((match = metaRegex.exec(headScripts)) !== null) {
+    const tag = match[0];
+    const attrs: Record<string, string> = {};
+    let attrMatch: RegExpExecArray | null;
+    while ((attrMatch = attrRegex.exec(tag)) !== null) {
+      attrs[attrMatch[1].toLowerCase()] = attrMatch[2];
+    }
+    const name = attrs['name']?.toLowerCase();
+    const content = attrs['content']?.trim();
+    if (!name || !content) continue;
+
+    if (name === 'google-site-verification') {
+      google.push(content);
+    } else if (name === 'yandex-verification') {
+      yandex.push(content);
+    } else if (name === 'msvalidate.01' || name === 'facebook-domain-verification' || name === 'p:domain_verify') {
+      other[name] = other[name] ? [...other[name], content] : [content];
+    }
+  }
+
+  if (google.length === 0 && yandex.length === 0 && Object.keys(other).length === 0) {
+    return undefined;
+  }
+
+  return {
+    ...(google.length > 0 ? { google } : {}),
+    ...(yandex.length > 0 ? { yandex } : {}),
+    ...(Object.keys(other).length > 0 ? { other } : {}),
+  };
+}
+
+export const BRAND_ICONS: Metadata['icons'] = {
+  icon: [
+    { url: '/favicons/search-logo-96.png', sizes: '96x96', type: 'image/png' },
+    { url: '/favicons/search-logo-192.png', sizes: '192x192', type: 'image/png' },
+  ],
+  shortcut: '/favicon.ico',
+  apple: '/favicons/apple-touch-icon.png',
+};
 
 export interface FAQItem {
   question: string;
@@ -80,24 +180,22 @@ const YT_ENABLED = isYouTubeDownloaderEnabled();
 export const SEO_DATA: Record<PagePlatform, PlatformSeoConfig> = {
   home: {
     title: 'Save Vibe - Free Social Media Video Downloader Online',
-    description: YT_ENABLED
-      ? 'Download Facebook, YouTube, Instagram, TikTok, and Reddit videos free in HD MP4 or MP3 with Save Vibe. Fast, secure, ad-free, and no login required.'
-      : 'Download Facebook, Instagram, TikTok, and Reddit videos free in HD MP4 or MP3 with Save Vibe. Fast, secure, ad-free, and no login required.',
+    description:
+      'Save Vibe is a free all-in-one online social media video downloader. Save public HD MP4 videos or MP3 audio cleanly with no ads or login.',
     canonicalUrl: `${SITE_URL}/`,
     keywords: [
       'Save Vibe',
+      'SaveVibe',
+      'all-in-one video downloader',
       'social media video downloader',
       'online video downloader',
-      'download Facebook videos HD',
-      ...(YT_ENABLED ? ['YouTube video downloader'] : ['YouTube transcript extractor']),
-      'Instagram Reels downloader',
-      'TikTok downloader no watermark',
-      'Reddit video downloader with audio',
+      'free HD MP4 downloader',
+      'web video saver',
+      'social video to MP3',
     ],
     ogTitle: 'Save Vibe - Free Social Media Video Downloader Online',
-    ogDescription: YT_ENABLED
-      ? 'Download public Facebook, YouTube, Instagram, TikTok, and Reddit videos in Full HD MP4 or MP3 with Save Vibe. Zero ads, fast processing, and works on any device.'
-      : 'Download public Facebook, Instagram, TikTok, and Reddit videos in Full HD MP4 or MP3 with Save Vibe. Zero ads, fast processing, and works on any device.',
+    ogDescription:
+      'One clean, ad-free hub to save public social media videos in HD MP4 or MP3 audio online. Pick a dedicated platform tool or paste any link.',
     featuresSubtitle:
       'One unified platform built to detect links automatically and deliver fast, clean media downloads',
     features: [
@@ -122,8 +220,8 @@ export const SEO_DATA: Record<PagePlatform, PlatformSeoConfig> = {
     guideTitle: 'Why Creators and Everyday Users Choose Save Vibe',
     guideParagraphs: [
       YT_ENABLED
-        ? 'Save Vibe brings dedicated social video downloaders for Facebook, YouTube, Instagram, TikTok, and Reddit together with a live YouTube transcript extractor inside one fast, clutter-free web application. Instead of jumping between sketchy pop-up sites for each network, you can paste any public video URL right here or switch to a specialized platform tool from the top menu.'
-        : 'Save Vibe brings dedicated social video downloaders for Facebook, Instagram, TikTok, and Reddit together with a live YouTube transcript extractor inside one fast, clutter-free web application. Instead of jumping between sketchy pop-up sites for each network, you can paste any public video URL right here or switch to a specialized platform tool from the top menu.',
+        ? 'Save Vibe (SaveVibe) brings dedicated social video downloaders for Facebook, YouTube, Instagram, TikTok, and Reddit together with a live YouTube transcript extractor inside one fast, clutter-free web application. Instead of jumping between sketchy pop-up sites for each network, you can paste any public video URL right here or switch to a specialized platform tool from the top menu.'
+        : 'Save Vibe (SaveVibe) brings dedicated social video downloaders for Facebook, Instagram, TikTok, and Reddit together with a live YouTube transcript extractor inside one fast, clutter-free web application. Instead of jumping between sketchy pop-up sites for each network, you can paste any public video URL right here or switch to a specialized platform tool from the top menu.',
       YT_ENABLED
         ? 'Our server-side extraction pipeline parses public video metadata and streams directly from content delivery networks, preserving original resolution, frame rate, and clear stereo audio. For high-definition YouTube and Reddit videos that separate video and audio tracks, Save Vibe safely merges them so your final MP4 plays with full sound on iPhone, Android, Windows, and macOS.'
         : 'Our server-side extraction pipeline parses public video metadata and streams directly from content delivery networks, preserving original resolution, frame rate, and clear stereo audio. For high-definition Reddit videos that separate video and audio tracks, Save Vibe safely merges them so your final MP4 plays with full sound on iPhone, Android, Windows, and macOS.',
@@ -719,11 +817,12 @@ export function generatePageMetadata(platform: PagePlatform, locale: Locale = 'e
   const enData = SEO_DATA[platform];
   const bnData = getBnSeoData(SITE_URL)[platform];
   const data = locale === 'bn' ? bnData : enData;
-  const platformConfig = platform === 'home' ? null : PLATFORMS[platform];
+  const brandedTitle = ensureBrandInTitle(data.title, 'Save Vibe');
+  const brandedOgTitle = ensureBrandInTitle(data.ogTitle, 'Save Vibe');
 
   return {
     title: {
-      absolute: data.title,
+      absolute: brandedTitle,
     },
     description: data.description,
     keywords: data.keywords,
@@ -731,45 +830,27 @@ export function generatePageMetadata(platform: PagePlatform, locale: Locale = 'e
       canonical: data.canonicalUrl,
       languages: buildLanguageAlternates(enData.canonicalUrl, bnData.canonicalUrl),
     },
-    icons:
-      platform === 'home' || !platformConfig
-        ? {
-            icon: [
-              { url: '/favicons/search-logo-96.png', sizes: '96x96', type: 'image/png' },
-              { url: '/favicons/search-logo-192.png', sizes: '192x192', type: 'image/png' },
-            ],
-            shortcut: '/favicon.ico',
-            apple: '/favicons/apple-touch-icon.png',
-          }
-        : {
-            icon: [
-              { url: platformConfig.faviconPath, type: 'image/svg+xml' },
-              { url: '/favicons/search-logo-96.png', sizes: '96x96', type: 'image/png' },
-              { url: '/favicons/search-logo-192.png', sizes: '192x192', type: 'image/png' },
-            ],
-            shortcut: '/favicon.ico',
-            apple: '/favicons/apple-touch-icon.png',
-          },
+    icons: BRAND_ICONS,
     openGraph: {
-      title: data.ogTitle,
+      title: brandedOgTitle,
       description: data.ogDescription,
       url: data.canonicalUrl,
       siteName: 'Save Vibe',
       type: 'website',
-      locale: locale === 'bn' ? 'bn_BD' : 'en_US',
-      alternateLocale: locale === 'bn' ? ['en_US'] : ['bn_BD'],
+      locale: mapOgLocale(locale),
+      alternateLocale: [mapOgLocale(locale === 'bn' ? 'en' : 'bn')],
       images: [
         {
           url: OG_IMAGE_URL,
           width: 1200,
           height: 630,
-          alt: `${data.ogTitle}`,
+          alt: brandedOgTitle,
         },
       ],
     },
     twitter: {
       card: 'summary_large_image',
-      title: data.ogTitle,
+      title: brandedOgTitle,
       description: data.ogDescription,
       images: [OG_IMAGE_URL],
     },
@@ -792,10 +873,12 @@ export function generateTranscriptMetadata(locale: Locale = 'en'): Metadata {
   const bnData = getBnTranscriptSeo(SITE_URL);
   const isBn = locale === 'bn';
   const data = isBn ? bnData : enData;
+  const brandedTitle = ensureBrandInTitle(data.title, 'Save Vibe');
+  const brandedOgTitle = ensureBrandInTitle(data.ogTitle, 'Save Vibe');
 
   return {
     title: {
-      absolute: data.title,
+      absolute: brandedTitle,
     },
     description: data.description,
     keywords: isBn
@@ -811,35 +894,27 @@ export function generateTranscriptMetadata(locale: Locale = 'en'): Metadata {
       canonical: data.canonicalUrl,
       languages: buildLanguageAlternates(enData.canonicalUrl, bnData.canonicalUrl),
     },
-    icons: {
-      icon: [
-        { url: '/favicons/youtube.svg', type: 'image/svg+xml' },
-        { url: '/favicons/search-logo-96.png', sizes: '96x96', type: 'image/png' },
-        { url: '/favicons/search-logo-192.png', sizes: '192x192', type: 'image/png' },
-      ],
-      shortcut: '/favicon.ico',
-      apple: '/favicons/apple-touch-icon.png',
-    },
+    icons: BRAND_ICONS,
     openGraph: {
-      title: data.ogTitle,
+      title: brandedOgTitle,
       description: data.ogDescription,
       url: data.canonicalUrl,
       siteName: 'Save Vibe',
       type: 'website',
-      locale: isBn ? 'bn_BD' : 'en_US',
-      alternateLocale: isBn ? ['en_US'] : ['bn_BD'],
+      locale: mapOgLocale(locale),
+      alternateLocale: [mapOgLocale(isBn ? 'en' : 'bn')],
       images: [
         {
           url: OG_IMAGE_URL,
           width: 1200,
           height: 630,
-          alt: data.ogTitle,
+          alt: brandedOgTitle,
         },
       ],
     },
     twitter: {
       card: 'summary_large_image',
-      title: data.ogTitle,
+      title: brandedOgTitle,
       description: data.ogDescription,
       images: [OG_IMAGE_URL],
     },
@@ -932,17 +1007,37 @@ export function generateJsonLdSchema(platform: PagePlatform, locale: Locale = 'e
     ? 'Social Media Video'
     : platform.charAt(0).toUpperCase() + platform.slice(1);
 
-  const websiteSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'WebSite',
-    '@id': `${SITE_URL}/#website`,
-    url: SITE_URL,
-    name: 'Save Vibe',
-    description: isBn
-      ? 'দ্রুত ও ফ্রি সোশ্যাল মিডিয়া ভিডিও ডাউনলোডার'
-      : 'Fast & Free Social Media Video Downloader',
-    inLanguage: locale,
-  };
+  const isRootHome = isHome && locale === 'en';
+  const websiteSchema = isRootHome
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        '@id': `${SITE_URL}/#website`,
+        url: `${SITE_URL}/`,
+        name: 'Save Vibe',
+        alternateName: ['savevibe.bond', 'SaveVibe'],
+        description: 'Fast & Free All-in-One Social Media Video Downloader',
+        inLanguage: 'en',
+        publisher: { '@id': `${SITE_URL}/#organization` },
+      }
+    : null;
+
+  const organizationSchema = isRootHome
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'Organization',
+        '@id': `${SITE_URL}/#organization`,
+        name: 'Save Vibe',
+        alternateName: ['SaveVibe', 'savevibe.bond'],
+        url: `${SITE_URL}/`,
+        logo: {
+          '@type': 'ImageObject',
+          url: `${SITE_URL}/favicons/search-logo-192.png`,
+          width: 192,
+          height: 192,
+        },
+      }
+    : null;
 
   const webPageSchema = {
     '@context': 'https://schema.org',
@@ -1042,7 +1137,15 @@ export function generateJsonLdSchema(platform: PagePlatform, locale: Locale = 'e
     })),
   };
 
-  return [websiteSchema, webPageSchema, breadcrumbSchema, softwareAppSchema, faqSchema, howToSchema];
+  return [
+    websiteSchema,
+    organizationSchema,
+    webPageSchema,
+    breadcrumbSchema,
+    softwareAppSchema,
+    faqSchema,
+    howToSchema,
+  ].filter(Boolean);
 }
 
 export function generateTranscriptJsonLd(locale: Locale = 'en') {
@@ -1050,18 +1153,6 @@ export function generateTranscriptJsonLd(locale: Locale = 'en') {
   const data = getLocalizedTranscriptSeo(locale);
   const pageUrl = data.canonicalUrl;
   const homeUrl = isBn ? `${SITE_URL}/bn` : `${SITE_URL}/`;
-
-  const websiteSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'WebSite',
-    '@id': `${SITE_URL}/#website`,
-    url: SITE_URL,
-    name: 'Save Vibe',
-    description: isBn
-      ? 'দ্রুত ও ফ্রি সোশ্যাল মিডিয়া ভিডিও ডাউনলোডার'
-      : 'Fast & Free Social Media Video Downloader',
-    inLanguage: locale,
-  };
 
   const webPageSchema = {
     '@context': 'https://schema.org',
@@ -1144,5 +1235,5 @@ export function generateTranscriptJsonLd(locale: Locale = 'en') {
     })),
   };
 
-  return [websiteSchema, webPageSchema, breadcrumbSchema, softwareAppSchema, faqSchema, howToSchema];
+  return [webPageSchema, breadcrumbSchema, softwareAppSchema, faqSchema, howToSchema];
 }

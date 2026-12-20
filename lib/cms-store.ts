@@ -69,15 +69,25 @@ function normalizeParsedStore(raw: string): FileStoreSchema {
   const platformMap = new Map(storedPlatforms.map((p) => [p.platform, p]));
   const mergedPlatforms = defaultPlatforms.map((def) => platformMap.get(def.platform) || def);
 
+  const defaultContents = buildAllDefaultContents();
+  const storedContents =
+    Array.isArray(parsed.contents) && parsed.contents.length > 0
+      ? parsed.contents
+      : [];
+  const existingKeys = new Set(
+    storedContents.map((c) => `${c.languageCode}:${c.pageSlug}`)
+  );
+  const mergedContents = [
+    ...storedContents,
+    ...defaultContents.filter((def) => !existingKeys.has(`${def.languageCode}:${def.pageSlug}`)),
+  ];
+
   return {
     languages:
       Array.isArray(parsed.languages) && parsed.languages.length > 0
         ? parsed.languages
         : buildDefaultLanguages(),
-    contents:
-      Array.isArray(parsed.contents) && parsed.contents.length > 0
-        ? parsed.contents
-        : buildAllDefaultContents(),
+    contents: mergedContents,
     platformConfigs: mergedPlatforms,
     globalSettings: parsed.globalSettings || buildDefaultGlobalSettings(),
     downloadLogs: Array.isArray(parsed.downloadLogs) ? parsed.downloadLogs : [],

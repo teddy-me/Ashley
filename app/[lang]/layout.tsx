@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import '../globals.css';
-import { getMetadataBase } from '@/lib/seo-data';
+import { BRAND_ICONS, extractVerificationMeta, getMetadataBase } from '@/lib/seo-data';
 import { getActiveLanguagesCached, getGlobalSettingsCached } from '@/lib/cms-store';
 import { MaintenanceView } from '@/components/MaintenanceView';
 import { CustomScriptInjector } from '@/components/CustomScriptInjector';
@@ -27,9 +27,21 @@ export const viewport: Viewport = {
   themeColor: '#1877F2',
 };
 
-export const metadata: Metadata = {
-  metadataBase: getMetadataBase(),
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const globalSettings = await getGlobalSettingsCached();
+  const verification = extractVerificationMeta(globalSettings.headScripts);
+  const siteName = globalSettings.siteName || 'Save Vibe';
+
+  return {
+    metadataBase: getMetadataBase(),
+    title: {
+      default: `${siteName} - Free Social Media Video Downloader Online`,
+      template: `%s | ${siteName}`,
+    },
+    icons: BRAND_ICONS,
+    ...(verification ? { verification } : {}),
+  };
+}
 
 export default async function DynamicLangLayout({
   children,

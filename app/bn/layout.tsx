@@ -2,12 +2,17 @@ import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans, JetBrains_Mono, Noto_Sans_Bengali } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import '../globals.css';
-import { SITE_URL, OG_IMAGE_URL, getMetadataBase } from '@/lib/seo-data';
+import {
+  SITE_URL,
+  OG_IMAGE_URL,
+  BRAND_ICONS,
+  extractVerificationMeta,
+  getMetadataBase,
+} from '@/lib/seo-data';
 import { getActiveLanguagesCached, getGlobalSettingsCached } from '@/lib/cms-store';
 import { MaintenanceView } from '@/components/MaintenanceView';
 import { CustomScriptInjector } from '@/components/CustomScriptInjector';
 import { ActiveLanguagesProvider } from '@/components/ActiveLanguagesProvider';
-import { isYouTubeDownloaderEnabled } from '@/lib/feature-flags';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -29,62 +34,56 @@ const jetbrainsMono = JetBrains_Mono({
   display: 'swap',
 });
 
-const SEARCH_LOGO_96 = '/favicons/search-logo-96.png';
-const SEARCH_LOGO_192 = '/favicons/search-logo-192.png';
-const SEARCH_LOGO_APPLE = '/favicons/apple-touch-icon.png';
-
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   themeColor: '#1877F2',
 };
 
-const BN_ROOT_DESC = isYouTubeDownloaderEnabled()
-  ? 'ফেসবুক, ইউটিউব, ইনস্টাগ্রাম, টিকটক ও রেডিট ভিডিও একদম ফ্রিতে HD MP4 বা MP3 ফরম্যাটে ডাউনলোড করুন। দ্রুত, নিরাপদ ও লগইন ছাড়াই ব্যবহারযোগ্য।'
-  : 'ফেসবুক, ইনস্টাগ্রাম, টিকটক ও রেডিট ভিডিও একদম ফ্রিতে HD MP4 বা MP3 ফরম্যাটে ডাউনলোড করুন। দ্রুত, নিরাপদ ও লগইন ছাড়াই ব্যবহারযোগ্য।';
+const BN_ROOT_DESC =
+  'Save Vibe হলো একটি ফ্রি অল-ইন-ওয়ান অনলাইন ভিডিও ডাউনলোডার। কোনো লগইন বা বিজ্ঞাপন ছাড়াই পাবলিক HD MP4 ভিডিও ও MP3 অডিও সেভ করুন।';
 
-const BN_OG_DESC = isYouTubeDownloaderEnabled()
-  ? 'ফেসবুক, ইউটিউব, ইনস্টাগ্রাম, টিকটক ও রেডিট ভিডিও সহজেই HD MP4 বা MP3 হিসেবে ডাউনলোড করুন Save Vibe-এ।'
-  : 'ফেসবুক, ইনস্টাগ্রাম, টিকটক ও রেডিট ভিডিও সহজেই HD MP4 বা MP3 হিসেবে ডাউনলোড করুন Save Vibe-এ।';
+const BN_OG_DESC =
+  'বিজ্ঞাপন ও লগইন ছাড়াই যেকোনো ডিভাইস থেকে HD কোয়ালিটির ভিডিও ও অডিও সেভ করার একটি পরিচ্ছন্ন অল-ইন-ওয়ান অনলাইন প্ল্যাটফর্ম।';
 
-export const metadata: Metadata = {
-  metadataBase: getMetadataBase(),
-  title: {
-    default: 'Save Vibe বাংলা - ফ্রি অনলাইন ভিডিও ও ট্রান্সক্রিপ্ট ডাউনলোডার',
-    template: '%s | Save Vibe',
-  },
-  description: BN_ROOT_DESC,
-  icons: {
-    icon: [
-      { url: SEARCH_LOGO_96, sizes: '96x96', type: 'image/png' },
-      { url: SEARCH_LOGO_192, sizes: '192x192', type: 'image/png' },
-    ],
-    shortcut: '/favicon.ico',
-    apple: SEARCH_LOGO_APPLE,
-  },
-  openGraph: {
-    title: 'Save Vibe বাংলা - ফ্রি অনলাইন ভিডিও ডাউনলোডার',
-    description: BN_OG_DESC,
-    type: 'website',
-    siteName: 'Save Vibe',
-    url: `${SITE_URL}/bn`,
-    locale: 'bn_BD',
-    images: [
-      {
-        url: OG_IMAGE_URL,
-        width: 1200,
-        height: 630,
-        alt: 'Save Vibe বাংলা - ফ্রি ভিডিও ডাউনলোডার',
-      },
-    ],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Save Vibe বাংলা - ফ্রি অনলাইন ভিডিও ডাউনলোডার',
-    description: BN_OG_DESC,
-    images: [OG_IMAGE_URL],
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const globalSettings = await getGlobalSettingsCached();
+  const verification = extractVerificationMeta(globalSettings.headScripts);
+  const siteName = globalSettings.siteName || 'Save Vibe';
+
+  return {
+    metadataBase: getMetadataBase(),
+    title: {
+      default: `${siteName} বাংলা - ফ্রি অনলাইন ভিডিও ও ট্রান্সক্রিপ্ট ডাউনলোডার`,
+      template: `%s | ${siteName}`,
+    },
+    description: BN_ROOT_DESC,
+    icons: BRAND_ICONS,
+    ...(verification ? { verification } : {}),
+    openGraph: {
+      title: `${siteName} বাংলা - ফ্রি অনলাইন ভিডিও ডাউনলোডার`,
+      description: BN_OG_DESC,
+      type: 'website',
+      siteName,
+      url: `${SITE_URL}/bn`,
+      locale: 'bn_BD',
+      images: [
+        {
+          url: OG_IMAGE_URL,
+          width: 1200,
+          height: 630,
+          alt: `${siteName} বাংলা - ফ্রি ভিডিও ডাউনলোডার`,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${siteName} বাংলা - ফ্রি অনলাইন ভিডিও ডাউনলোডার`,
+      description: BN_OG_DESC,
+      images: [OG_IMAGE_URL],
+    },
+  };
+}
 
 export default async function BnRootLayout({ children }: { children: React.ReactNode }) {
   const [globalSettings, activeLanguages] = await Promise.all([
