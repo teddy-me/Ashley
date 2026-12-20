@@ -980,8 +980,12 @@ export function generateLegalMetadata(opts: {
       images: [OG_IMAGE_URL],
     },
     robots: {
-      index: true,
+      index: false,
       follow: true,
+      googleBot: {
+        index: false,
+        follow: true,
+      },
     },
   };
 }

@@ -18,9 +18,6 @@ const SITEMAP_ROUTES: RouteTemplate[] = [
   { subPath: '/tiktok', changeFrequency: 'daily', priority: 0.9 },
   { subPath: '/reddit', changeFrequency: 'daily', priority: 0.9 },
   { subPath: '/blog', changeFrequency: 'daily', priority: 0.8 },
-  { subPath: '/privacy-policy', changeFrequency: 'monthly', priority: 0.5 },
-  { subPath: '/terms-of-service', changeFrequency: 'monthly', priority: 0.5 },
-  { subPath: '/dmca', changeFrequency: 'monthly', priority: 0.5 },
 ];
 
 export const dynamic = 'force-dynamic';
