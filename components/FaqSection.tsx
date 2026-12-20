@@ -13,12 +13,14 @@ interface FaqSectionProps {
   platform: PagePlatform;
   locale?: Locale;
   cmsContent?: CmsPageContentRecord;
+  section?: 'all' | 'howto' | 'faq';
 }
 
 export const FaqSection: React.FC<FaqSectionProps> = ({
   platform,
   locale = 'en',
   cmsContent,
+  section = 'all',
 }) => {
   const isBn = locale === 'bn';
   const fallbackSeo = getLocalizedSeoData(platform, isBn ? 'bn' : 'en');
@@ -38,10 +40,18 @@ export const FaqSection: React.FC<FaqSectionProps> = ({
     setOpenIndex(openIndex === index ? null : index);
   };
 
+  const showHowTo = section === 'all' || section === 'howto';
+  const showFaq = section === 'all' || section === 'faq';
+
   return (
-    <section className="relative z-10 w-full max-w-5xl mx-auto px-4 py-10 my-4 border-t border-slate-200/80">
+    <section
+      className={`relative z-10 w-full max-w-5xl mx-auto px-4 py-10 border-t border-slate-200/80 ${
+        section === 'howto' ? 'mt-2' : section === 'faq' ? 'mb-6' : 'my-4'
+      }`}
+    >
       {/* Step by Step Guide */}
-      <div className="mb-14 text-center">
+      {showHowTo && (
+        <div className={`${showFaq ? 'mb-14' : ''} text-center`}>
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold mb-3">
           <DownloadCloud className="w-3.5 h-3.5 text-blue-600" />
           {isBn ? 'সহজ ধাপে ধাপে নির্দেশিকা' : 'Easy Step-by-Step Guide'}
@@ -88,10 +98,12 @@ export const FaqSection: React.FC<FaqSectionProps> = ({
             </div>
           ))}
         </div>
-      </div>
+        </div>
+      )}
 
       {/* Frequently Asked Questions (All answers remain in DOM for SSR & Googlebot indexing) */}
-      <div className="max-w-3xl mx-auto">
+      {showFaq && (
+        <div className="max-w-3xl mx-auto">
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold mb-3">
             <HelpCircle className="w-3.5 h-3.5" />
@@ -150,8 +162,9 @@ export const FaqSection: React.FC<FaqSectionProps> = ({
               </div>
             );
           })}
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 };

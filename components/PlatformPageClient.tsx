@@ -86,11 +86,45 @@ export function PlatformPageClient({
           onAddHistory={handleAddHistory}
         />
 
-        {/* Features, Cross-Links & Detailed Guide */}
-        <FeaturesGrid platform={platform} locale={locale} cmsContent={cmsContent} />
+        {/* 1. How to Videos (Step-by-Step Guide) */}
+        <FaqSection
+          platform={platform}
+          locale={locale}
+          cmsContent={cmsContent}
+          section="howto"
+        />
 
-        {/* SEO FAQ & Step-by-Step Section */}
-        <FaqSection platform={platform} locale={locale} cmsContent={cmsContent} />
+        {/* 2. Features (Why Choose + 3 Feature Cards) */}
+        <FeaturesGrid
+          platform={platform}
+          locale={locale}
+          cmsContent={cmsContent}
+          section="features"
+        />
+
+        {/* 3. Platform Guide & Supported Formats */}
+        <FeaturesGrid
+          platform={platform}
+          locale={locale}
+          cmsContent={cmsContent}
+          section="guide"
+        />
+
+        {/* 4. Frequently Asked Questions (FAQ) */}
+        <FaqSection
+          platform={platform}
+          locale={locale}
+          cmsContent={cmsContent}
+          section="faq"
+        />
+
+        {/* 5. Remaining sections (Troubleshooting on Bangla pages) */}
+        <FeaturesGrid
+          platform={platform}
+          locale={locale}
+          cmsContent={cmsContent}
+          section="troubleshooting"
+        />
       </main>
 
       {/* Professional Footer */}
