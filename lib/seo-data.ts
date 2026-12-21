@@ -546,6 +546,96 @@ export const SEO_DATA: Record<PagePlatform, PlatformSeoConfig> = {
       },
     ],
   },
+  'insta-audio': {
+    title: 'Instagram Audio Downloader - Save IG Reels Audio MP3 & M4A',
+    description:
+      'Extract and download audio from public Instagram Reels, video posts, and IGTV clips in MP3 or original M4A format. Fast, free, and login-free with Save Vibe.',
+    canonicalUrl: `${SITE_URL}/insta-audio`,
+    keywords: [
+      'Instagram audio downloader',
+      'Instagram Reels audio download',
+      'Instagram to MP3',
+      'Download Instagram Reel sound',
+      'IG audio saver M4A',
+      'Extract audio from Instagram video',
+    ],
+    ogTitle: 'Instagram Audio Downloader - Save IG Reels Audio MP3 & M4A | Save Vibe',
+    ogDescription:
+      'Save crisp audio from public Instagram Reels, posts, and IGTV videos as original M4A or browser-converted MP3. Free, private, and instant.',
+    featuresSubtitle:
+      'Extract clean background music, voiceovers, and trending sounds from public Instagram videos in MP3 or M4A',
+    features: [
+      {
+        title: 'Original M4A & MP3 Formats',
+        description:
+          'Download the original AAC/M4A audio stream instantly, or convert directly into universally compatible 192 kbps MP3 right inside your browser.',
+      },
+      {
+        title: 'Built-In Audio Preview Player',
+        description:
+          'Play and verify the extracted Instagram sound directly on the page before saving it to your phone, tablet, or computer.',
+      },
+      {
+        title: '100% Login-Free & Private',
+        description:
+          'No Instagram sign-in, password, or third-party app required. Browser-side extraction keeps your MP3 conversions fast and private.',
+      },
+    ],
+    guideBadge: 'Instagram Audio Guide',
+    guideTitle: 'Extract Clean MP3 & M4A Audio from Public Instagram Reels & Posts',
+    guideParagraphs: [
+      'Save Vibe Instagram Audio Downloader lets creators, editors, and listeners save clean audio tracks from public Instagram Reels, feed video posts, and IGTV clips directly from a web browser. Just copy the Reel or post link and paste it above—no app install or account login needed.',
+      'Unlike screen-recording workarounds that lose volume and pick up background noise, Save Vibe pulls the actual media stream and extracts pure audio. When Instagram serves a separate audio track you can grab the original M4A immediately; for combined MP4 Reels, our built-in browser FFmpeg extracts lossless M4A or converts straight to MP3.',
+      'Please note: dedicated Instagram audio page links (instagram.com/reels/audio/...) cannot be fetched directly. Instead, open any public Reel that uses the sound, copy that Reel link, and paste it above. Private accounts are not supported.',
+    ],
+    supportedFormats: [
+      'Instagram Reels (instagram.com/reel/...)',
+      'Instagram Video Posts (instagram.com/p/...)',
+      'IGTV & Public Clips (instagram.com/tv/...)',
+      'M4A Original Audio (Instant / Lossless Copy)',
+      'MP3 Universal Audio (192 kbps Browser Conversion)',
+      'iPhone, Android, Windows & Mac Browser Support',
+    ],
+    howToSteps: [
+      {
+        title: 'Copy the Instagram Reel or Post Link',
+        description:
+          'Open Instagram, find a public Reel or video post with the audio you want, tap Share or the three dots (...), and select Copy Link.',
+      },
+      {
+        title: 'Paste the Link & Fetch Audio',
+        description:
+          'Paste the copied Instagram URL into the Save Vibe search bar above and click Download.',
+      },
+      {
+        title: 'Pick M4A or MP3 & Save',
+        description:
+          'Choose M4A for instant original audio or MP3 for universal compatibility, preview it, and save it straight to your device.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Can I download Instagram Reels audio as MP3 for free?',
+        answer:
+          'Yes! Paste any public Instagram Reel or video post link above, pick the MP3 option on the result card, and Save Vibe converts and saves the audio right in your browser for free.',
+      },
+      {
+        question: 'What is the difference between M4A and MP3 here?',
+        answer:
+          'M4A is Instagram’s native audio format—it downloads fastest with zero quality loss. MP3 is converted in your browser at 192 kbps so it plays cleanly on every phone, car stereo, and editing app.',
+      },
+      {
+        question: 'Why does an instagram.com/reels/audio/... link not work?',
+        answer:
+          'Instagram audio library pages do not expose a single downloadable media file. Copy the link of any public Reel using that sound instead, and paste that Reel link here.',
+      },
+      {
+        question: 'Do I need to install an app or log into Instagram?',
+        answer:
+          'No. Everything runs right in your browser with zero login credentials or mobile apps required. Only public Instagram videos are supported.',
+      },
+    ],
+  },
   tiktok: {
     title: 'TikTok Video Downloader Without Watermark - Save Vibe',
     description:
@@ -995,6 +1085,7 @@ const BN_PLATFORM_SCHEMA_NAMES: Record<PagePlatform, string> = {
   facebook: 'ফেসবুক',
   youtube: 'ইউটিউব',
   instagram: 'ইনস্টাগ্রাম',
+  'insta-audio': 'ইনস্টাগ্রাম অডিও',
   tiktok: 'টিকটক',
   reddit: 'রেডিট',
 };

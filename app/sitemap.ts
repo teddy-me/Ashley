@@ -15,6 +15,7 @@ const SITEMAP_ROUTES: RouteTemplate[] = [
   { subPath: '/youtube', changeFrequency: 'daily', priority: 0.9 },
   { subPath: '/youtube-transcript', changeFrequency: 'daily', priority: 0.9 },
   { subPath: '/instagram', changeFrequency: 'daily', priority: 0.9 },
+  { subPath: '/insta-audio', changeFrequency: 'daily', priority: 0.9 },
   { subPath: '/tiktok', changeFrequency: 'daily', priority: 0.9 },
   { subPath: '/reddit', changeFrequency: 'daily', priority: 0.9 },
   { subPath: '/blog', changeFrequency: 'daily', priority: 0.8 },

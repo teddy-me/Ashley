@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import {
   Video,
+  Music,
   Zap,
   ShieldCheck,
   CheckCircle2,
@@ -60,7 +61,8 @@ export const FeaturesGrid: React.FC<FeaturesGridProps> = ({
     return null;
   }
 
-  const featureIcons = [Video, Zap, ShieldCheck];
+  const isInstaAudio = platform === 'insta-audio';
+  const featureIcons = [isInstaAudio ? Music : Video, Zap, ShieldCheck];
   const featureStyles = [
     { color: platformConfig.iconColor, bgColor: platformConfig.featureIconBg },
     { color: 'text-amber-500', bgColor: 'bg-amber-500/10' },
@@ -103,6 +105,15 @@ export const FeaturesGrid: React.FC<FeaturesGridProps> = ({
       desc: isBn
         ? 'অরিজিনাল HD কোয়ালিটিতে ইনস্টাগ্রাম রিলস, IGTV ও ভিডিও পোস্ট।'
         : 'Save Instagram Reels, IGTV & video posts in original HD MP4.',
+      accent: 'text-[#E1306C] bg-pink-50 border-pink-100',
+    },
+    {
+      id: 'insta-audio',
+      href: getLocalizedPath('/insta-audio', locale),
+      title: isBn ? 'ইনস্টাগ্রাম অডিও ডাউনলোডার' : 'Instagram Audio Downloader',
+      desc: isBn
+        ? 'ইনস্টাগ্রাম রিলস ও পোস্ট থেকে ক্লিয়ার MP3 ও অরিজিনাল M4A অডিও।'
+        : 'Extract MP3 & original M4A audio from Instagram Reels & posts.',
       accent: 'text-[#E1306C] bg-pink-50 border-pink-100',
     },
     {
@@ -200,7 +211,11 @@ export const FeaturesGrid: React.FC<FeaturesGridProps> = ({
 
           <div className="pt-2 border-t border-slate-100">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 mb-3">
-              {isBn
+              {isInstaAudio
+                ? isBn
+                  ? 'সাপোর্টেড ইনস্টাগ্রাম লিংক ও অডিও ফরম্যাট'
+                  : 'Supported Instagram Links & Audio Formats'
+                : isBn
                 ? 'সাপোর্টেড লিংক, রেজোলিউশন ও ফরম্যাট'
                 : 'Supported Links, Resolutions & Formats'}
             </h3>

@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   ArrowDown,
   Play,
+  Music,
   Check,
   Copy,
   RefreshCw,
@@ -12,7 +13,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { PLATFORMS, PagePlatform, PlatformType } from '@/lib/platforms';
-import { mergeVideoAndAudioInBrowser } from '@/lib/client-ffmpeg';
+import { extractAudioInBrowser, mergeVideoAndAudioInBrowser } from '@/lib/client-ffmpeg';
 import type { Locale } from '@/lib/i18n';
 import {
   DownloadProcessingCard,
@@ -95,12 +96,17 @@ interface DownloadOption {
   acodec?: string;
   videoExt?: string;
   audioExt?: string;
+  extractAudioFormat?: 'm4a' | 'mp3';
+  sourceMediaUrl?: string;
+  sourceMediaProxyUrl?: string;
+  sourceInputExt?: string;
 }
 
 interface ResultCardProps {
   data: VideoData;
   platform?: PagePlatform;
   locale?: Locale;
+  audioOnly?: boolean;
   onReset: () => void;
   onRecordDownload: (quality: string) => void;
 }
@@ -307,6 +313,7 @@ export const ResultCard: React.FC<ResultCardProps> = ({
   data,
   platform = 'facebook',
   locale = 'en',
+  audioOnly = false,
   onReset,
   onRecordDownload,
 }) => {
@@ -315,12 +322,14 @@ export const ResultCard: React.FC<ResultCardProps> = ({
   const resolvedPlatform: PlatformType =
     detectedFromData && detectedFromData in PLATFORMS
       ? detectedFromData
+      : platform === 'insta-audio'
+      ? 'instagram'
       : platform !== 'home'
       ? platform
       : 'facebook';
   const platformConfig = PLATFORMS[resolvedPlatform] || PLATFORMS.facebook;
   const [copiedLink, setCopiedLink] = useState(false);
-  const [mediaTab, setMediaTab] = useState<'video' | 'audio'>('video');
+  const [mediaTab, setMediaTab] = useState<'video' | 'audio'>(audioOnly ? 'audio' : 'video');
   const [mergedBlobs, setMergedBlobs] = useState<Record<string, { url: string; filename: string }>>({});
   const [preparedDownloads, setPreparedDownloads] = useState<Record<string, string>>({});
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
@@ -418,6 +427,10 @@ export const ResultCard: React.FC<ResultCardProps> = ({
       acodec,
       videoExt,
       audioExt,
+      extractAudioFormat,
+      sourceMediaUrl,
+      sourceMediaProxyUrl,
+      sourceInputExt,
     } = opt;
 
     const { cleanTitle, targetFilename, finalDownloadUrl } = getOptionTarget(opt);
@@ -684,6 +697,128 @@ export const ResultCard: React.FC<ResultCardProps> = ({
           : err instanceof Error
           ? err.message
           : 'Failed to merge video streams.';
+        setProcessingState((prev) => (prev ? { ...prev, error: msg } : prev));
+      }
+      return;
+    }
+
+    // Path 2B: Client-side audio extraction (M4A lossless copy or MP3 192 kbps conversion)
+    if (extractAudioFormat && sourceMediaUrl) {
+      const cachedBlob = mergedBlobs[type];
+      if (cachedBlob) {
+        readyDownloadRef.current = cachedBlob;
+        setProcessingState({
+          id: `${type}-${sessionId}`,
+          title: data.title,
+          thumbnail: data.thumbnail,
+          formatBadge,
+          fileSize,
+          percent: 100,
+          statusText: isBn ? 'ডাউনলোডের জন্য প্রস্তুত' : 'Ready to download',
+          isComplete: true,
+          error: null,
+          downloadStarted: false,
+        });
+        return;
+      }
+
+      setProcessingState({
+        id: `${type}-${sessionId}`,
+        title: data.title,
+        thumbnail: data.thumbnail,
+        formatBadge,
+        fileSize,
+        percent: 5,
+        statusText:
+          extractAudioFormat === 'mp3'
+            ? isBn
+              ? 'MP3 অডিও কনভার্টার প্রস্তুত হচ্ছে...'
+              : 'Preparing MP3 converter...'
+            : isBn
+            ? 'অডিও প্রস্তুত হচ্ছে...'
+            : 'Preparing audio...',
+        isComplete: false,
+        error: null,
+        downloadStarted: false,
+      });
+
+      try {
+        const { blob, ext: actualExt } = await extractAudioInBrowser({
+          mediaUrl: sourceMediaUrl,
+          mediaProxyUrl: sourceMediaProxyUrl,
+          filename: targetFilename,
+          targetFormat: extractAudioFormat,
+          inputExt: sourceInputExt || 'mp4',
+          onProgress: (progress) => {
+            if (isStale()) return;
+            const stageText =
+              progress.stage === 'loading'
+                ? isBn
+                  ? 'অডিও ইঞ্জিন লোড হচ্ছে...'
+                  : 'Loading audio engine...'
+                : progress.stage === 'downloading'
+                ? isBn
+                  ? 'অডিও সোর্স ডাউনলোড হচ্ছে...'
+                  : 'Downloading audio source...'
+                : progress.stage === 'merging'
+                ? extractAudioFormat === 'mp3'
+                  ? isBn
+                    ? 'MP3-তে কনভার্ট হচ্ছে...'
+                    : 'Converting to MP3...'
+                  : isBn
+                  ? 'M4A অডিও আলাদা করা হচ্ছে...'
+                  : 'Extracting M4A audio...'
+                : isBn
+                ? 'ফাইল প্রস্তুত হচ্ছে...'
+                : 'Finalizing audio...';
+            const nextPct = Math.min(99, Math.max(5, Math.round(progress.percent)));
+            setProcessingState((prev) =>
+              prev && !prev.isComplete && !prev.error
+                ? {
+                    ...prev,
+                    percent: nextPct,
+                    statusText: stageText,
+                  }
+                : prev
+            );
+          },
+        });
+
+        const finalFilename = `${cleanTitle}_audio.${actualExt}`;
+        const blobUrl = URL.createObjectURL(blob);
+        mergedBlobUrlsRef.current.push(blobUrl);
+
+        if (isStale()) {
+          return;
+        }
+
+        const exactSize = formatBytesHuman(blob.size) || fileSize;
+        setMergedBlobs((prev) => ({
+          ...prev,
+          [type]: { url: blobUrl, filename: finalFilename },
+        }));
+        readyDownloadRef.current = { url: blobUrl, filename: finalFilename };
+
+        setProcessingState((prev) =>
+          prev
+            ? {
+                ...prev,
+                formatBadge: `${actualExt.toUpperCase()} Audio`,
+                fileSize: exactSize,
+                percent: 100,
+                statusText: isBn ? 'ডাউনলোডের জন্য প্রস্তুত' : 'Ready to download',
+                isComplete: true,
+                error: null,
+              }
+            : prev
+        );
+      } catch (err: unknown) {
+        if (isStale()) return;
+        const msg = isBn
+          ? 'এই ইনস্টাগ্রাম পোস্ট থেকে অডিও আলাদা করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।'
+          : err instanceof Error
+          ? err.message
+          : 'Failed to extract audio from this Instagram post.';
         setProcessingState((prev) => (prev ? { ...prev, error: msg } : prev));
       }
       return;
@@ -999,17 +1134,149 @@ export const ResultCard: React.FC<ResultCardProps> = ({
 
   const uniqueOptions = deduplicateOptions(rawDownloadOptions);
   const videoOptions = uniqueOptions.filter((opt) => !isAudioOption(opt));
-  const audioOptions = uniqueOptions.filter((opt) => isAudioOption(opt));
-  const effectiveTab: 'video' | 'audio' =
-    mediaTab === 'video' && videoOptions.length === 0 && audioOptions.length > 0
-      ? 'audio'
-      : mediaTab;
+  const rawAudioOptions = uniqueOptions.filter((opt) => isAudioOption(opt));
+
+  // Build dedicated audio-only options (M4A original + MP3 browser-converted) for /insta-audio
+  const audioOnlyOptions: DownloadOption[] = (() => {
+    if (!audioOnly) return [];
+
+    const isDirectNonMerge = (url?: string) =>
+      Boolean(url && !url.includes('/api/merge?'));
+
+    const directAudioObj = data.qualities.audio?.downloadUrl
+      ? data.qualities.audio
+      : undefined;
+    const directAudioFromList = rawAudioOptions.find((o) => isDirectNonMerge(o.downloadUrl));
+
+    const directAudioUrl =
+      (directAudioObj && isDirectNonMerge(directAudioObj.downloadUrl)
+        ? directAudioObj.downloadUrl
+        : undefined) || directAudioFromList?.downloadUrl;
+
+    const directAudioInlineUrl =
+      (directAudioObj && isDirectNonMerge(directAudioObj.url)
+        ? directAudioObj.url
+        : undefined) || directAudioUrl;
+
+    const directAudioExt = (
+      directAudioObj?.format ||
+      directAudioFromList?.format ||
+      'm4a'
+    )
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '') || 'm4a';
+
+    const directAudioSize = extractRealFileSize(
+      directAudioObj?.size || directAudioFromList?.rawSubDetails || directAudioFromList?.subDetails
+    );
+
+    // Fallback progressive MP4 stream when Instagram returns combined video+audio only
+    const fallbackVideoCandidate =
+      (data.qualities.sd &&
+      !data.qualities.sd.requiresClientMerge &&
+      isDirectNonMerge(data.qualities.sd.downloadUrl)
+        ? data.qualities.sd
+        : undefined) ||
+      (data.qualities.hd &&
+      !data.qualities.hd.requiresClientMerge &&
+      isDirectNonMerge(data.qualities.hd.downloadUrl)
+        ? data.qualities.hd
+        : undefined);
+
+    const bestMergeAudioFallback =
+      (data.bestAudioUrl && isDirectNonMerge(data.bestAudioUrl)
+        ? data.bestAudioUrl
+        : undefined) ||
+      data.qualityList?.find((q) => q.audioUrl && isDirectNonMerge(q.audioUrl))?.audioUrl;
+
+    const audioSourceUrl =
+      directAudioInlineUrl ||
+      directAudioUrl ||
+      bestMergeAudioFallback ||
+      fallbackVideoCandidate?.downloadUrl ||
+      (isDirectNonMerge(data.previewUrl) ? data.previewUrl : undefined);
+
+    const audioSourceProxyUrl =
+      fallbackVideoCandidate?.videoProxyUrl ||
+      (audioSourceUrl && audioSourceUrl.startsWith('/api/download') ? audioSourceUrl : undefined);
+
+    const sourceExt =
+      directAudioInlineUrl || directAudioUrl || bestMergeAudioFallback
+        ? directAudioExt
+        : (fallbackVideoCandidate?.format || 'mp4').toLowerCase();
+
+    const list: DownloadOption[] = [];
+
+    if (directAudioUrl && (directAudioExt === 'm4a' || directAudioExt === 'mp4' || directAudioExt === 'aac')) {
+      list.push({
+        type: 'audio_m4a',
+        mainTitle: isBn ? 'M4A অরিজিনাল অডিও (তাৎক্ষণিক)' : 'M4A - Original Audio (Instant)',
+        subDetails: [
+          'M4A',
+          isBn ? 'অরিজিনাল কোয়ালিটি' : 'Original Quality',
+          ...(directAudioSize ? [directAudioSize] : []),
+        ].join(' • '),
+        downloadUrl: directAudioUrl,
+        qualityLabel: 'M4A Original Audio',
+        format: 'M4A',
+      });
+    } else if (audioSourceUrl) {
+      list.push({
+        type: 'audio_m4a',
+        mainTitle: isBn ? 'M4A অরিজিনাল অডিও' : 'M4A - Original Audio',
+        subDetails: isBn
+          ? 'M4A • লসলেস অডিও এক্সট্রাক্ট'
+          : 'M4A • Lossless Audio Extract',
+        downloadUrl: audioSourceUrl,
+        qualityLabel: 'M4A Original Audio',
+        format: 'M4A',
+        extractAudioFormat: 'm4a',
+        sourceMediaUrl: audioSourceUrl,
+        sourceMediaProxyUrl: audioSourceProxyUrl,
+        sourceInputExt: sourceExt,
+      });
+    }
+
+    if (audioSourceUrl) {
+      list.push({
+        type: 'audio_mp3',
+        mainTitle: isBn ? 'MP3 ইউনিভার্সাল অডিও (192 kbps)' : 'MP3 - High Quality Audio (192 kbps)',
+        subDetails: isBn
+          ? 'MP3 • সব ডিভাইসে সাপোর্টেড'
+          : 'MP3 • Universal Compatibility',
+        downloadUrl: audioSourceUrl,
+        qualityLabel: 'MP3 Audio 192kbps',
+        format: 'MP3',
+        extractAudioFormat: 'mp3',
+        sourceMediaUrl: audioSourceUrl,
+        sourceMediaProxyUrl: audioSourceProxyUrl,
+        sourceInputExt: sourceExt,
+      });
+    }
+
+    return list;
+  })();
+
+  const audioOptions = audioOnly ? audioOnlyOptions : rawAudioOptions;
+  const effectiveTab: 'video' | 'audio' = audioOnly
+    ? 'audio'
+    : mediaTab === 'video' && videoOptions.length === 0 && audioOptions.length > 0
+    ? 'audio'
+    : mediaTab;
   const visibleOptions = effectiveTab === 'video' ? videoOptions : audioOptions;
 
   const firstMergedBlob = Object.values(mergedBlobs)[0]?.url;
   const isNonMergeUrl = (url?: string) => Boolean(url && !url.includes('/api/merge'));
-  const previewVideoSrc =
+  const directAudioPreviewSrc =
     firstMergedBlob ||
+    (isNonMergeUrl(data.qualities.audio?.url) ? data.qualities.audio?.url : undefined) ||
+    (isNonMergeUrl(data.qualities.audio?.downloadUrl)
+      ? data.qualities.audio?.downloadUrl
+      : undefined) ||
+    (isNonMergeUrl(data.bestAudioUrl || undefined) ? data.bestAudioUrl || undefined : undefined);
+
+  const previewVideoSrc =
+    (!audioOnly ? firstMergedBlob : undefined) ||
     (isNonMergeUrl(data.previewUrl) ? data.previewUrl : undefined) ||
     (isNonMergeUrl(data.qualities.sd?.url) && !data.qualities.sd?.requiresClientMerge
       ? data.qualities.sd?.url
@@ -1031,7 +1298,13 @@ export const ResultCard: React.FC<ResultCardProps> = ({
       {/* Top Header Row */}
       <div className="flex items-center justify-between gap-3 mb-4">
         <span className="text-xs font-medium text-slate-500 font-sans">
-          {isBn ? 'ডাউনলোড কোয়ালিটি নির্বাচন করুন' : 'Download Quality'}
+          {audioOnly
+            ? isBn
+              ? 'অডিও ফরম্যাট নির্বাচন করুন'
+              : 'Select Audio Format'
+            : isBn
+            ? 'ডাউনলোড কোয়ালিটি নির্বাচন করুন'
+            : 'Download Quality'}
         </span>
         <button
           onClick={onReset}
@@ -1076,7 +1349,7 @@ export const ResultCard: React.FC<ResultCardProps> = ({
       </div>
 
       {/* 2. Clean Metadata (Title and Creator Name Only) */}
-      <div className="mt-4 mb-5 text-left space-y-1">
+      <div className="mt-4 mb-4 text-left space-y-1">
         <h2 className="text-base sm:text-lg font-semibold text-slate-900 leading-snug tracking-tight font-sans">
           {data.title}
         </h2>
@@ -1085,39 +1358,57 @@ export const ResultCard: React.FC<ResultCardProps> = ({
         </p>
       </div>
 
-      {/* 3. Video / Audio Segmented Toggle */}
-      <div
-        role="tablist"
-        aria-label={isBn ? 'মিডিয়া ফরম্যাট নির্বাচন করুন' : 'Select media format'}
-        className="grid grid-cols-2 gap-1 p-1 mb-3 rounded-lg bg-[#F1F5F9] border border-[#E2E8F0]"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={effectiveTab === 'video'}
-          onClick={() => setMediaTab('video')}
-          className={`h-9 px-3 rounded-md text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
-            effectiveTab === 'video'
-              ? 'bg-[#FFFFFF] text-[#2563EB] shadow-2xs'
-              : 'text-slate-600 hover:text-slate-900'
-          }`}
+      {/* Inline Audio Preview Player for Audio-Only Mode */}
+      {audioOnly && directAudioPreviewSrc && (
+        <div className="mb-4 p-3 rounded-xl bg-pink-50/70 border border-pink-200/70 space-y-1.5 text-left">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#E1306C]">
+            <Music className="w-3.5 h-3.5" />
+            <span>{isBn ? 'অডিও প্রিভিউ' : 'Audio Preview'}</span>
+          </div>
+          <audio
+            controls
+            preload="metadata"
+            src={directAudioPreviewSrc}
+            className="w-full h-9"
+          />
+        </div>
+      )}
+
+      {/* 3. Video / Audio Segmented Toggle (hidden on dedicated audio-only pages) */}
+      {!audioOnly && (
+        <div
+          role="tablist"
+          aria-label={isBn ? 'মিডিয়া ফরম্যাট নির্বাচন করুন' : 'Select media format'}
+          className="grid grid-cols-2 gap-1 p-1 mb-3 rounded-lg bg-[#F1F5F9] border border-[#E2E8F0]"
         >
-          Video
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={effectiveTab === 'audio'}
-          onClick={() => setMediaTab('audio')}
-          className={`h-9 px-3 rounded-md text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
-            effectiveTab === 'audio'
-              ? 'bg-[#FFFFFF] text-[#2563EB] shadow-2xs'
-              : 'text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          Audio
-        </button>
-      </div>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={effectiveTab === 'video'}
+            onClick={() => setMediaTab('video')}
+            className={`h-9 px-3 rounded-md text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+              effectiveTab === 'video'
+                ? 'bg-[#FFFFFF] text-[#2563EB] shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Video
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={effectiveTab === 'audio'}
+            onClick={() => setMediaTab('audio')}
+            className={`h-9 px-3 rounded-md text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+              effectiveTab === 'audio'
+                ? 'bg-[#FFFFFF] text-[#2563EB] shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Audio
+          </button>
+        </div>
+      )}
 
       {/* 4. Filtered Download Quality List */}
       <div role="tabpanel" className="space-y-2">
@@ -1128,7 +1419,7 @@ export const ResultCard: React.FC<ResultCardProps> = ({
             const preparedUrl = preparedDownloads[opt.type];
 
             const isServerMerge = !opt.requiresClientMerge && finalDownloadUrl.includes('/api/merge?');
-            const isReadyClientMerge = Boolean(opt.requiresClientMerge && readyBlob);
+            const isReadyClientMerge = Boolean((opt.requiresClientMerge || opt.extractAudioFormat) && readyBlob);
             const isReadyServerMerge = Boolean(isServerMerge && preparedUrl);
             const isReadyToSave = isReadyClientMerge || isReadyServerMerge;
 

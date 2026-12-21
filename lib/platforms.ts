@@ -1,7 +1,7 @@
 import { isYouTubeDownloaderEnabled } from './feature-flags';
 
 export type PlatformType = 'facebook' | 'youtube' | 'instagram' | 'tiktok' | 'reddit';
-export type PagePlatform = 'home' | PlatformType;
+export type PagePlatform = 'home' | PlatformType | 'insta-audio';
 
 export interface PlatformConfig {
   id: PagePlatform;
@@ -156,7 +156,30 @@ export const HOME_PLATFORM_CONFIG: PlatformConfig = {
   faviconPath: '/favicons/search-logo-96.png',
 };
 
+export const INSTA_AUDIO_PLATFORM_CONFIG: PlatformConfig = {
+  id: 'insta-audio',
+  name: 'Instagram Audio',
+  path: '/insta-audio',
+  heroTitle: 'Download Instagram Audio in MP3 & M4A',
+  heroSubtitle:
+    'Extract crystal-clear audio from public Instagram Reels, video posts, and IGTV clips in seconds. Save original M4A or convert straight to MP3 in your browser—free and login-free.',
+  placeholder: 'Paste Instagram Reel, Post, or IGTV link here...',
+  primaryColor: '#E1306C',
+  gradientBg: 'from-[#833AB4]/10 via-[#FD1D1D]/5 to-[#F77737]/10',
+  buttonBg:
+    'bg-gradient-to-r from-[#833AB4] via-[#FD1D1D] to-[#F77737] hover:opacity-95 active:opacity-90 focus-visible:ring-[#E1306C] shadow-pink-500/20',
+  focusBorder: 'focus-within:border-[#E1306C] focus-within:ring-[#E1306C]',
+  iconColor: 'text-[#E1306C]',
+  badgeBg: 'bg-pink-50 text-[#E1306C] border border-pink-200/80',
+  featureIconBg: 'bg-pink-100 text-[#E1306C]',
+  selectionClass: 'selection:bg-pink-500/20 selection:text-[#E1306C]',
+  accentGlow: 'rgba(225, 48, 108, 0.15)',
+  themeClass: 'theme-instagram',
+  faviconPath: '/favicons/instagram.svg',
+};
+
 export function getPlatformConfig(platform: PagePlatform): PlatformConfig {
   if (platform === 'home') return HOME_PLATFORM_CONFIG;
+  if (platform === 'insta-audio') return INSTA_AUDIO_PLATFORM_CONFIG;
   return PLATFORMS[platform] || HOME_PLATFORM_CONFIG;
 }

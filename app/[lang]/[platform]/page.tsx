@@ -16,6 +16,7 @@ const VALID_SUBPAGES: ReadonlyArray<Exclude<CmsPageSlug, 'home'>> = [
   'facebook',
   'youtube',
   'instagram',
+  'insta-audio',
   'tiktok',
   'reddit',
   'youtube-transcript',

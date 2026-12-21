@@ -551,3 +551,222 @@ export async function mergeVideoAndAudioInBrowser({
     ]);
   }
 }
+
+export interface ClientAudioExtractParams {
+  mediaUrl: string;
+  mediaProxyUrl?: string;
+  filename: string;
+  targetFormat: 'mp3' | 'm4a';
+  inputExt?: string;
+  onProgress?: (progress: MergeProgress) => void;
+}
+
+export interface ClientAudioExtractResult {
+  blob: Blob;
+  usedProxyFallback: boolean;
+  ext: 'mp3' | 'm4a';
+  mimeType: string;
+}
+
+export async function extractAudioInBrowser({
+  mediaUrl,
+  mediaProxyUrl,
+  filename,
+  targetFormat,
+  inputExt = 'mp4',
+  onProgress,
+}: ClientAudioExtractParams): Promise<ClientAudioExtractResult> {
+  const ffmpeg = await getFFmpegInstance(onProgress);
+
+  onProgress?.({
+    stage: 'downloading',
+    percent: 16,
+    message: 'Downloading media stream...',
+  });
+
+  const requestedExt = sanitizeExt(inputExt, 'mp4');
+  const mediaResult = await fetchMediaBytes(
+    mediaUrl,
+    `input.${requestedExt}`,
+    (received, total) => {
+      const ratio = total ? Math.min(1, received / total) : received > 0 ? 0.5 : 0;
+      const percent = Math.min(72, Math.max(16, Math.round(16 + ratio * 56)));
+      const dlMb = (received / (1024 * 1024)).toFixed(1);
+      onProgress?.({
+        stage: 'downloading',
+        percent,
+        message: `Downloading audio source (${dlMb} MB)...`,
+      });
+    },
+    mediaProxyUrl
+  );
+
+  const detectedExt = detectContainerFromBytes(mediaResult.data, requestedExt);
+  const jobKey = `aud_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const inputPath = `in_${jobKey}.${detectedExt}`;
+  const mp3OutputPath = `out_${jobKey}.mp3`;
+  const m4aOutputPath = `out_${jobKey}.m4a`;
+
+  let finalOutputPath = targetFormat === 'mp3' ? mp3OutputPath : m4aOutputPath;
+  let finalExt: 'mp3' | 'm4a' = targetFormat;
+  let finalMimeType = targetFormat === 'mp3' ? 'audio/mpeg' : 'audio/mp4';
+
+  const ffmpegLogs: string[] = [];
+  const logHandler = ({ message }: { message: string }) => {
+    if (!message) return;
+    ffmpegLogs.push(message);
+    if (ffmpegLogs.length > 20) {
+      ffmpegLogs.shift();
+    }
+  };
+
+  const progressHandler = ({ progress }: { progress: number }) => {
+    if (!Number.isFinite(progress)) return;
+    const clamped = Math.max(0, Math.min(1, progress));
+    const percent = Math.min(98, Math.max(74, Math.round(74 + clamped * 24)));
+    onProgress?.({
+      stage: 'merging',
+      percent,
+      message:
+        targetFormat === 'mp3'
+          ? `Converting to MP3 (${Math.round(clamped * 100)}%)...`
+          : `Extracting M4A audio (${Math.round(clamped * 100)}%)...`,
+      usedProxyFallback: mediaResult.usedProxyFallback,
+    });
+  };
+
+  ffmpeg.on('log', logHandler);
+  ffmpeg.on('progress', progressHandler);
+
+  try {
+    onProgress?.({
+      stage: 'merging',
+      percent: 74,
+      message:
+        targetFormat === 'mp3' ? 'Converting audio to MP3...' : 'Extracting original M4A audio...',
+      usedProxyFallback: mediaResult.usedProxyFallback,
+    });
+
+    await ffmpeg.writeFile(inputPath, mediaResult.data);
+
+    let exitCode = 1;
+
+    if (targetFormat === 'm4a') {
+      // 1. Fast lossless audio stream copy (takes <1s for AAC-in-MP4 Instagram Reels)
+      exitCode = await ffmpeg.exec([
+        '-y',
+        '-i',
+        inputPath,
+        '-vn',
+        '-c:a',
+        'copy',
+        '-movflags',
+        '+faststart',
+        m4aOutputPath,
+      ]);
+
+      // 2. Retry copy without +faststart if container quirks occur
+      if (exitCode !== 0) {
+        await ffmpeg.deleteFile(m4aOutputPath).catch(() => {});
+        exitCode = await ffmpeg.exec(['-y', '-i', inputPath, '-vn', '-c:a', 'copy', m4aOutputPath]);
+      }
+
+      // 3. Re-encode audio only to AAC if source audio codec wasn't MP4-compatible
+      if (exitCode !== 0) {
+        await ffmpeg.deleteFile(m4aOutputPath).catch(() => {});
+        exitCode = await ffmpeg.exec([
+          '-y',
+          '-i',
+          inputPath,
+          '-vn',
+          '-c:a',
+          'aac',
+          '-b:a',
+          '192k',
+          '-movflags',
+          '+faststart',
+          m4aOutputPath,
+        ]);
+      }
+    } else {
+      // MP3 conversion via libmp3lame
+      exitCode = await ffmpeg.exec([
+        '-y',
+        '-i',
+        inputPath,
+        '-vn',
+        '-c:a',
+        'libmp3lame',
+        '-b:a',
+        '192k',
+        '-ar',
+        '44100',
+        mp3OutputPath,
+      ]);
+
+      // Fallback to high-quality M4A if libmp3lame fails on a specific build/input
+      if (exitCode !== 0) {
+        await ffmpeg.deleteFile(mp3OutputPath).catch(() => {});
+        finalOutputPath = m4aOutputPath;
+        finalExt = 'm4a';
+        finalMimeType = 'audio/mp4';
+        exitCode = await ffmpeg.exec(['-y', '-i', inputPath, '-vn', '-c:a', 'copy', m4aOutputPath]);
+        if (exitCode !== 0) {
+          await ffmpeg.deleteFile(m4aOutputPath).catch(() => {});
+          exitCode = await ffmpeg.exec([
+            '-y',
+            '-i',
+            inputPath,
+            '-vn',
+            '-c:a',
+            'aac',
+            '-b:a',
+            '192k',
+            '-movflags',
+            '+faststart',
+            m4aOutputPath,
+          ]);
+        }
+      }
+    }
+
+    if (exitCode !== 0) {
+      const tailLog = ffmpegLogs.slice(-3).join(' | ');
+      throw new Error(
+        tailLog
+          ? `Could not extract audio from this Instagram media: ${tailLog}`
+          : 'No audio track was found in this Instagram post.'
+      );
+    }
+
+    const rawOutput = await ffmpeg.readFile(finalOutputPath);
+    if (!(rawOutput instanceof Uint8Array) || rawOutput.byteLength === 0) {
+      throw new Error(`Extracted ${finalExt.toUpperCase()} audio was empty.`);
+    }
+
+    onProgress?.({
+      stage: 'saving',
+      percent: 100,
+      message: `Saving ${filename}...`,
+      usedProxyFallback: mediaResult.usedProxyFallback,
+    });
+
+    const stableCopy = new Uint8Array(rawOutput.byteLength);
+    stableCopy.set(rawOutput);
+
+    return {
+      blob: new Blob([stableCopy.buffer], { type: finalMimeType }),
+      usedProxyFallback: mediaResult.usedProxyFallback,
+      ext: finalExt,
+      mimeType: finalMimeType,
+    };
+  } finally {
+    ffmpeg.off('log', logHandler);
+    ffmpeg.off('progress', progressHandler);
+    await Promise.allSettled([
+      ffmpeg.deleteFile(inputPath),
+      ffmpeg.deleteFile(mp3OutputPath),
+      ffmpeg.deleteFile(m4aOutputPath),
+    ]);
+  }
+}

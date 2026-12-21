@@ -34,6 +34,7 @@ export const FaqSection: React.FC<FaqSectionProps> = ({
     : fallbackSeo;
   const platformConfig = getLocalizedPlatformConfig(platform, isBn ? 'bn' : 'en');
   const isHome = platform === 'home';
+  const isInstaAudio = platform === 'insta-audio';
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   const toggleFaq = (index: number) => {
@@ -60,9 +61,13 @@ export const FaqSection: React.FC<FaqSectionProps> = ({
           {isBn
             ? isHome
               ? 'কীভাবে অনলাইনে সোশ্যাল মিডিয়া ভিডিও ডাউনলোড করবেন'
+              : isInstaAudio
+              ? 'কীভাবে অনলাইনে ইনস্টাগ্রাম অডিও ডাউনলোড করবেন'
               : `কীভাবে অনলাইনে ${platformConfig.name} ভিডিও ডাউনলোড করবেন`
             : isHome
             ? 'How to Download Social Media Videos Online'
+            : isInstaAudio
+            ? 'How to Download Instagram Audio Online'
             : `How to Download ${platformConfig.name} Videos Online`}
         </h2>
         <p className="text-xs sm:text-sm text-slate-600 max-w-xl mx-auto mb-8">
@@ -71,11 +76,15 @@ export const FaqSection: React.FC<FaqSectionProps> = ({
               ? isYouTubeDownloaderEnabled()
                 ? 'ফেসবুক, ইউটিউব, ইনস্টাগ্রাম, টিকটক ও রেডিটের পাবলিক ভিডিও HD কোয়ালিটিতে সেভ করতে নিচের ৩টি সহজ ধাপ অনুসরণ করুন।'
                 : 'ফেসবুক, ইনস্টাগ্রাম, টিকটক ও রেডিটের পাবলিক ভিডিও HD কোয়ালিটিতে সেভ করতে নিচের ৩টি সহজ ধাপ অনুসরণ করুন।'
+              : isInstaAudio
+              ? 'পাবলিক ইনস্টাগ্রাম রিলস, পোস্ট ও IGTV থেকে MP3 বা M4A অডিও সেভ করতে নিচের ৩টি সহজ ধাপ অনুসরণ করুন।'
               : `পাবলিক ${platformConfig.name} ভিডিও ও অডিও HD কোয়ালিটিতে সেভ করতে নিচের ৩টি সহজ ধাপ অনুসরণ করুন।`
             : isHome
             ? isYouTubeDownloaderEnabled()
               ? 'Follow these 3 simple steps to save public Facebook, YouTube, Instagram, TikTok, and Reddit videos in HD quality.'
               : 'Follow these 3 simple steps to save public Facebook, Instagram, TikTok, and Reddit videos in HD quality.'
+            : isInstaAudio
+            ? 'Follow these 3 simple steps to extract MP3 or M4A audio from public Instagram Reels, posts, and IGTV clips.'
             : `Follow these 3 simple steps to save public ${platformConfig.name} videos and audio clips in HD quality.`}
         </p>
 

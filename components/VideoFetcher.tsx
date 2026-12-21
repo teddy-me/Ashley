@@ -84,6 +84,7 @@ export const VideoFetcher: React.FC<VideoFetcherProps> = ({
 
   const handleFetch = async (targetUrl?: string, isDemoFlag?: boolean) => {
     const linkToFetch = (targetUrl || url).trim();
+    const isAudioOnlyPage = platformConfig.id === 'insta-audio';
 
     if (!linkToFetch) {
       const youtubeEnabled = isYouTubeDownloaderEnabled();
@@ -93,15 +94,59 @@ export const VideoFetcher: React.FC<VideoFetcherProps> = ({
             ? youtubeEnabled
               ? 'অনুগ্রহ করে একটি সঠিক ফেসবুক, ইউটিউব, ইনস্টাগ্রাম, টিকটক বা রেডিট ভিডিও লিংক পেস্ট করুন।'
               : 'অনুগ্রহ করে একটি সঠিক ফেসবুক, ইনস্টাগ্রাম, টিকটক বা রেডিট ভিডিও লিংক পেস্ট করুন।'
+            : isAudioOnlyPage
+            ? 'অনুগ্রহ করে একটি সঠিক ইনস্টাগ্রাম রিলস, পোস্ট বা IGTV লিংক পেস্ট করুন।'
             : `অনুগ্রহ করে একটি সঠিক ${platformConfig.name} ভিডিওর লিংক দিন।`
           : platform === 'home'
           ? youtubeEnabled
             ? 'Please paste a valid Facebook, YouTube, Instagram, TikTok, or Reddit video link.'
             : 'Please paste a valid Facebook, Instagram, TikTok, or Reddit video link.'
+          : isAudioOnlyPage
+          ? 'Please paste a valid Instagram Reel, Post, or IGTV link.'
           : `Please paste or enter a valid ${platformConfig.name} video link.`
       );
       inputRef.current?.focus();
       return;
+    }
+
+    if (isAudioOnlyPage) {
+      const extractedMatch = linkToFetch.match(/https?:\/\/[^\s"'<>]+/i);
+      const candidate = extractedMatch ? extractedMatch[0] : linkToFetch;
+      try {
+        const parsed = new URL(candidate);
+        const host = parsed.hostname.toLowerCase();
+        const isIgHost =
+          host === 'instagram.com' ||
+          host.endsWith('.instagram.com') ||
+          host === 'instagr.am' ||
+          host.endsWith('.instagr.am');
+        if (!isIgHost) {
+          setErrorMessage(
+            isBn
+              ? 'এটি ইনস্টাগ্রাম লিংক নয়। অনুগ্রহ করে একটি সঠিক instagram.com রিলস, পোস্ট বা IGTV লিংক পেস্ট করুন।'
+              : 'Please paste a valid Instagram link (instagram.com/reel/..., /p/..., or /tv/...).'
+          );
+          inputRef.current?.focus();
+          return;
+        }
+        if (/\/reels?\/audio\//i.test(parsed.pathname)) {
+          setErrorMessage(
+            isBn
+              ? 'ইনস্টাগ্রামের Audio পেজ লিংক সরাসরি সাপোর্ট করে না। ওই অডিও ব্যবহার করা যেকোনো পাবলিক Reel ওপেন করে তার লিংক এখানে পেস্ট করুন।'
+              : 'Instagram audio library page links are not supported directly. Open any public Reel using that sound, copy the Reel link, and paste it here.'
+          );
+          inputRef.current?.focus();
+          return;
+        }
+      } catch {
+        setErrorMessage(
+          isBn
+            ? 'অনুগ্রহ করে একটি সঠিক http:// বা https:// ইনস্টাগ্রাম লিংক পেস্ট করুন।'
+            : 'Please enter a valid http:// or https:// Instagram URL.'
+        );
+        inputRef.current?.focus();
+        return;
+      }
     }
 
     setErrorMessage('');
@@ -114,7 +159,7 @@ export const VideoFetcher: React.FC<VideoFetcherProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           url: linkToFetch,
-          platform: platformConfig.id,
+          platform: isAudioOnlyPage ? 'instagram' : platformConfig.id,
           locale,
           isDemo: isDemoFlag || false,
         }),
@@ -269,6 +314,20 @@ export const VideoFetcher: React.FC<VideoFetcherProps> = ({
             </Link>
           </p>
         )}
+
+        {platformConfig.id === 'insta-audio' && (
+          <p className="text-xs text-slate-500 pt-1">
+            {isBn ? 'সম্পূর্ণ HD ভিডিও ডাউনলোড করতে চান? ' : 'Need the full HD video instead? '}
+            <Link
+              href={getLocalizedPath('/instagram', locale)}
+              className="font-semibold text-[#E1306C] hover:text-[#c9265e] underline underline-offset-4"
+            >
+              {isBn
+                ? 'ইনস্টাগ্রাম ভিডিও ডাউনলোডার খুলুন'
+                : 'Open Instagram Video Downloader'}
+            </Link>
+          </p>
+        )}
       </div>
 
       {/* Dynamic Results Display */}
@@ -281,6 +340,7 @@ export const VideoFetcher: React.FC<VideoFetcherProps> = ({
             data={resultData}
             platform={platform}
             locale={locale}
+            audioOnly={platformConfig.id === 'insta-audio'}
             onReset={handleReset}
             onRecordDownload={onRecordDownload}
           />

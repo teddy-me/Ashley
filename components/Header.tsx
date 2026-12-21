@@ -110,6 +110,7 @@ export const Header: React.FC<HeaderProps> = ({
   const activePlatform: PagePlatform = (() => {
     if (platform) return platform;
     if (basePath.startsWith('/youtube')) return 'youtube';
+    if (basePath.startsWith('/insta-audio')) return 'insta-audio';
     if (basePath.startsWith('/instagram')) return 'instagram';
     if (basePath.startsWith('/tiktok')) return 'tiktok';
     if (basePath.startsWith('/reddit')) return 'reddit';
@@ -260,6 +261,14 @@ export const Header: React.FC<HeaderProps> = ({
           id: 'instagram' as PlatformType,
           label: isBn ? 'ইনস্টাগ্রাম ডাউনলোডার' : 'Instagram Downloader',
           path: getLocalizedPath(PLATFORMS.instagram.path, resolvedLocale),
+          dotColorClass: 'bg-[#E1306C]',
+          activeTextClass: 'text-[#E1306C]',
+          activeBgClass: 'bg-pink-50/90',
+        },
+        {
+          id: 'insta-audio',
+          label: isBn ? 'ইনস্টাগ্রাম অডিও' : 'Instagram Audio',
+          path: getLocalizedPath('/insta-audio', resolvedLocale),
           dotColorClass: 'bg-[#E1306C]',
           activeTextClass: 'text-[#E1306C]',
           activeBgClass: 'bg-pink-50/90',

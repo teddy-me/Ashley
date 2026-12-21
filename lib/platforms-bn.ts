@@ -1,4 +1,10 @@
-import { PagePlatform, PlatformConfig, PLATFORMS, HOME_PLATFORM_CONFIG } from './platforms';
+import {
+  PagePlatform,
+  PlatformConfig,
+  PLATFORMS,
+  HOME_PLATFORM_CONFIG,
+  INSTA_AUDIO_PLATFORM_CONFIG,
+} from './platforms';
 import { isYouTubeDownloaderEnabled } from './feature-flags';
 
 export interface LocalizedPlatformCopy {
@@ -54,13 +60,25 @@ export const BN_PLATFORM_COPY: Record<PagePlatform, LocalizedPlatformCopy> = {
       'যেকোনো পাবলিক রেডিট ভিডিও, v.redd.it ক্লিপ এবং GIF অরিজিনাল অডিওসহ 1080p বা 720p HD MP4 ফরম্যাটে সেভ করুন। নিচে রেডিট পোস্ট বা শেয়ার লিংক পেস্ট করুন।',
     placeholder: 'রেডিট ভিডিও পোস্টের লিংক পেস্ট করুন (যেমন: https://www.reddit.com/r/...)...',
   },
+  'insta-audio': {
+    name: 'ইনস্টাগ্রাম অডিও',
+    heroTitle: 'ইনস্টাগ্রাম অডিও ডাউনলোড করুন MP3 ও M4A-তে',
+    heroSubtitle:
+      'কোনো লগইন বা অ্যাপ ছাড়াই পাবলিক ইনস্টাগ্রাম রিলস, ভিডিও পোস্ট ও IGTV থেকে ক্লিয়ার অডিও বের করুন। সরাসরি অরিজিনাল M4A বা ব্রাউজারে কনভার্ট করে MP3 ফরম্যাটে সেভ করুন।',
+    placeholder: 'ইনস্টাগ্রাম রিলস, পোস্ট বা IGTV লিংক এখানে পেস্ট করুন...',
+  },
 };
 
 export function getLocalizedPlatformConfig(
   platform: PagePlatform,
   locale: 'en' | 'bn' = 'en'
 ): PlatformConfig {
-  const base = platform === 'home' ? HOME_PLATFORM_CONFIG : PLATFORMS[platform] || HOME_PLATFORM_CONFIG;
+  const base =
+    platform === 'home'
+      ? HOME_PLATFORM_CONFIG
+      : platform === 'insta-audio'
+      ? INSTA_AUDIO_PLATFORM_CONFIG
+      : PLATFORMS[platform] || HOME_PLATFORM_CONFIG;
   if (locale !== 'bn') return base;
 
   const bnCopy = BN_PLATFORM_COPY[platform] || BN_PLATFORM_COPY.home;

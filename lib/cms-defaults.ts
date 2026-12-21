@@ -8,7 +8,12 @@ import {
   PAGE_SLUGS,
   PLATFORM_KEYS,
 } from './cms-types';
-import { HOME_PLATFORM_CONFIG, PLATFORMS, PagePlatform } from './platforms';
+import {
+  HOME_PLATFORM_CONFIG,
+  INSTA_AUDIO_PLATFORM_CONFIG,
+  PLATFORMS,
+  PagePlatform,
+} from './platforms';
 import { BN_PLATFORM_COPY } from './platforms-bn';
 import { OG_IMAGE_URL, SEO_DATA, SITE_URL, TRANSCRIPT_SEO } from './seo-data';
 import { getBnSeoData, getBnTranscriptSeo } from './seo-data-bn';
@@ -89,7 +94,11 @@ export function buildDefaultPageContent(
 
   const platformKey = pageSlug as PagePlatform;
   const enPlatform =
-    platformKey === 'home' ? HOME_PLATFORM_CONFIG : PLATFORMS[platformKey] || HOME_PLATFORM_CONFIG;
+    platformKey === 'home'
+      ? HOME_PLATFORM_CONFIG
+      : platformKey === 'insta-audio'
+      ? INSTA_AUDIO_PLATFORM_CONFIG
+      : PLATFORMS[platformKey] || HOME_PLATFORM_CONFIG;
   const isBn = languageCode === 'bn';
   const seoSource = isBn
     ? bnSeoMap[platformKey] || bnSeoMap.home
