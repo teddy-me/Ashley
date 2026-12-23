@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Wrench,
   ArrowUpRight,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { PagePlatform } from '@/lib/platforms';
 import { getLocalizedPlatformConfig } from '@/lib/platforms-bn';
@@ -62,7 +63,8 @@ export const FeaturesGrid: React.FC<FeaturesGridProps> = ({
   }
 
   const isInstaAudio = platform === 'insta-audio';
-  const featureIcons = [isInstaAudio ? Music : Video, Zap, ShieldCheck];
+  const isInstaPhoto = platform === 'instagram-photo-download';
+  const featureIcons = [isInstaAudio ? Music : isInstaPhoto ? ImageIcon : Video, Zap, ShieldCheck];
   const featureStyles = [
     { color: platformConfig.iconColor, bgColor: platformConfig.featureIconBg },
     { color: 'text-amber-500', bgColor: 'bg-amber-500/10' },
@@ -114,6 +116,15 @@ export const FeaturesGrid: React.FC<FeaturesGridProps> = ({
       desc: isBn
         ? 'ইনস্টাগ্রাম রিলস ও পোস্ট থেকে ক্লিয়ার MP3 ও অরিজিনাল M4A অডিও।'
         : 'Extract MP3 & original M4A audio from Instagram Reels & posts.',
+      accent: 'text-[#E1306C] bg-pink-50 border-pink-100',
+    },
+    {
+      id: 'instagram-photo-download',
+      href: getLocalizedPath('/instagram-photo-download', locale),
+      title: isBn ? 'ইনস্টাগ্রাম ফটো ডাউনলোডার' : 'Instagram Photo Downloader',
+      desc: isBn
+        ? 'সিঙ্গেল ছবি ও ক্যারোসেল স্লাইড আলাদাভাবে বা এক ক্লিকে ZIP ফাইলে।'
+        : 'Save single photos & multi-slide carousels individually or as ZIP.',
       accent: 'text-[#E1306C] bg-pink-50 border-pink-100',
     },
     {
@@ -215,6 +226,10 @@ export const FeaturesGrid: React.FC<FeaturesGridProps> = ({
                 ? isBn
                   ? 'সাপোর্টেড ইনস্টাগ্রাম লিংক ও অডিও ফরম্যাট'
                   : 'Supported Instagram Links & Audio Formats'
+                : isInstaPhoto
+                ? isBn
+                  ? 'সাপোর্টেড ইনস্টাগ্রাম ফটো ও ZIP ফরম্যাট'
+                  : 'Supported Instagram Photo & ZIP Formats'
                 : isBn
                 ? 'সাপোর্টেড লিংক, রেজোলিউশন ও ফরম্যাট'
                 : 'Supported Links, Resolutions & Formats'}

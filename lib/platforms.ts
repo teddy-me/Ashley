@@ -1,7 +1,7 @@
 import { isYouTubeDownloaderEnabled } from './feature-flags';
 
 export type PlatformType = 'facebook' | 'youtube' | 'instagram' | 'tiktok' | 'reddit';
-export type PagePlatform = 'home' | PlatformType | 'insta-audio';
+export type PagePlatform = 'home' | PlatformType | 'insta-audio' | 'instagram-photo-download';
 
 export interface PlatformConfig {
   id: PagePlatform;
@@ -178,8 +178,31 @@ export const INSTA_AUDIO_PLATFORM_CONFIG: PlatformConfig = {
   faviconPath: '/favicons/instagram.svg',
 };
 
+export const INSTAGRAM_PHOTO_PLATFORM_CONFIG: PlatformConfig = {
+  id: 'instagram-photo-download',
+  name: 'Instagram Photo',
+  path: '/instagram-photo-download',
+  heroTitle: 'Download Instagram Photos & Carousel Slides',
+  heroSubtitle:
+    'Save public Instagram photos, full multi-slide carousels, and high-resolution gallery posts in original quality. Grab individual images or download all slides together in a single ZIP file.',
+  placeholder: 'Paste Instagram photo or carousel post link here...',
+  primaryColor: '#E1306C',
+  gradientBg: 'from-[#833AB4]/10 via-[#FD1D1D]/5 to-[#F77737]/10',
+  buttonBg:
+    'bg-gradient-to-r from-[#833AB4] via-[#FD1D1D] to-[#F77737] hover:opacity-95 active:opacity-90 focus-visible:ring-[#E1306C] shadow-pink-500/20',
+  focusBorder: 'focus-within:border-[#E1306C] focus-within:ring-[#E1306C]',
+  iconColor: 'text-[#E1306C]',
+  badgeBg: 'bg-pink-50 text-[#E1306C] border border-pink-200/80',
+  featureIconBg: 'bg-pink-100 text-[#E1306C]',
+  selectionClass: 'selection:bg-pink-500/20 selection:text-[#E1306C]',
+  accentGlow: 'rgba(225, 48, 108, 0.15)',
+  themeClass: 'theme-instagram',
+  faviconPath: '/favicons/instagram.svg',
+};
+
 export function getPlatformConfig(platform: PagePlatform): PlatformConfig {
   if (platform === 'home') return HOME_PLATFORM_CONFIG;
   if (platform === 'insta-audio') return INSTA_AUDIO_PLATFORM_CONFIG;
+  if (platform === 'instagram-photo-download') return INSTAGRAM_PHOTO_PLATFORM_CONFIG;
   return PLATFORMS[platform] || HOME_PLATFORM_CONFIG;
 }

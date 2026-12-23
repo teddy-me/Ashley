@@ -6,6 +6,7 @@ export const PAGE_SLUGS = [
   'youtube',
   'instagram',
   'insta-audio',
+  'instagram-photo-download',
   'tiktok',
   'reddit',
   'youtube-transcript',

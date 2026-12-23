@@ -636,6 +636,96 @@ export const SEO_DATA: Record<PagePlatform, PlatformSeoConfig> = {
       },
     ],
   },
+  'instagram-photo-download': {
+    title: 'Instagram Photo Downloader - Download IG Photos & Carousel ZIP',
+    description:
+      'Download public Instagram photos and full multi-slide carousel posts in original HD quality. Save individual pictures or download all slides together in a single ZIP file.',
+    canonicalUrl: `${SITE_URL}/instagram-photo-download`,
+    keywords: [
+      'Instagram photo downloader',
+      'Instagram carousel download ZIP',
+      'Download all Instagram photos',
+      'IG picture saver HD',
+      'Instagram slide photo downloader',
+      'Download Instagram gallery online',
+    ],
+    ogTitle: 'Instagram Photo Downloader - Save IG Photos & Carousels as ZIP | Save Vibe',
+    ogDescription:
+      'Save public Instagram photos and multi-slide carousels in full original resolution. Download each photo individually or grab all slides as one ZIP archive.',
+    featuresSubtitle:
+      'Save full-resolution single photos and entire multi-slide Instagram carousels individually or in one ZIP archive',
+    features: [
+      {
+        title: 'One-Click ZIP Archive',
+        description:
+          'When a carousel post has multiple slides, click Download All to bundle every single photo inside one clean ZIP file instantly.',
+      },
+      {
+        title: 'Original Full HD Resolution',
+        description:
+          'Every photo is fetched directly at the highest available Instagram CDN resolution without compression, cropping, or watermarks.',
+      },
+      {
+        title: '2-Column Grid & Individual Saves',
+        description:
+          'Preview every slide cleanly side-by-side and tap the small Download button beneath any individual picture you want to keep.',
+      },
+    ],
+    guideBadge: 'Instagram Photo Guide',
+    guideTitle: 'Save Single Instagram Photos & Full Carousel Posts in Original Quality',
+    guideParagraphs: [
+      'Save Vibe Instagram Photo Downloader makes it effortless to save public Instagram pictures and multi-slide carousel galleries directly in your browser. Just paste the post link above and hit Download—no login, password, or third-party app required.',
+      'For posts with multiple images, Save Vibe shows a one-click Download All ZIP button at the top displaying the exact number of slides found. Beneath it, every slide picture is laid out cleanly in a two-column grid so you can inspect and download individual images one at a time.',
+      'Only public Instagram posts (instagram.com/p/..., /reel/..., and share links) are supported. Private accounts and login-restricted posts are respected and cannot be extracted.',
+    ],
+    supportedFormats: [
+      'Single Instagram Photo Posts (instagram.com/p/...)',
+      'Multi-Slide Carousel Galleries (2 to 20+ slides)',
+      'Download All Slides as One ZIP File',
+      'Original High-Resolution JPG / PNG / WebP Photos',
+      'Individual Slide Download Buttons in 2-Column Grid',
+      'iPhone, Android, Windows & Mac Browser Support',
+    ],
+    howToSteps: [
+      {
+        title: 'Copy the Instagram Post Link',
+        description:
+          'Open Instagram, navigate to any public photo or carousel post, tap Share or the three dots (...), and select Copy Link.',
+      },
+      {
+        title: 'Paste the Link & Click Download',
+        description:
+          'Paste the copied Instagram URL into the Save Vibe input box above and press Download to load all slides.',
+      },
+      {
+        title: 'Download ZIP or Individual Photos',
+        description:
+          'Click Download All (ZIP) at the top to save every slide together, or use the small Download button under any individual picture.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Can I download all slides of an Instagram carousel in one ZIP file?',
+        answer:
+          'Yes! After pasting a carousel link and clicking Download, the very first button lets you download all extracted photos bundled inside a single ZIP file.',
+      },
+      {
+        question: 'Are the downloaded Instagram photos kept at full original quality?',
+        answer:
+          'Yes. Save Vibe fetches the highest-resolution image URLs available from the public post without adding any watermarks or extra compression.',
+      },
+      {
+        question: 'Can I save just one or two photos instead of the entire carousel?',
+        answer:
+          'Of course. Right below the Download All ZIP button, every slide photo is shown in a clean 2-per-row grid with its own small Download button.',
+      },
+      {
+        question: 'Do I need to log into Instagram or install an app?',
+        answer:
+          'No. Save Vibe works completely online in your browser with zero account sign-in required. Only public Instagram posts are supported.',
+      },
+    ],
+  },
   tiktok: {
     title: 'TikTok Video Downloader Without Watermark - Save Vibe',
     description:
@@ -1086,6 +1176,7 @@ const BN_PLATFORM_SCHEMA_NAMES: Record<PagePlatform, string> = {
   youtube: 'ইউটিউব',
   instagram: 'ইনস্টাগ্রাম',
   'insta-audio': 'ইনস্টাগ্রাম অডিও',
+  'instagram-photo-download': 'ইনস্টাগ্রাম ফটো',
   tiktok: 'টিকটক',
   reddit: 'রেডিট',
 };

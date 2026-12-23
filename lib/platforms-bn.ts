@@ -4,6 +4,7 @@ import {
   PLATFORMS,
   HOME_PLATFORM_CONFIG,
   INSTA_AUDIO_PLATFORM_CONFIG,
+  INSTAGRAM_PHOTO_PLATFORM_CONFIG,
 } from './platforms';
 import { isYouTubeDownloaderEnabled } from './feature-flags';
 
@@ -67,6 +68,13 @@ export const BN_PLATFORM_COPY: Record<PagePlatform, LocalizedPlatformCopy> = {
       'কোনো লগইন বা অ্যাপ ছাড়াই পাবলিক ইনস্টাগ্রাম রিলস, ভিডিও পোস্ট ও IGTV থেকে ক্লিয়ার অডিও বের করুন। সরাসরি অরিজিনাল M4A বা ব্রাউজারে কনভার্ট করে MP3 ফরম্যাটে সেভ করুন।',
     placeholder: 'ইনস্টাগ্রাম রিলস, পোস্ট বা IGTV লিংক এখানে পেস্ট করুন...',
   },
+  'instagram-photo-download': {
+    name: 'ইনস্টাগ্রাম ফটো',
+    heroTitle: 'ইনস্টাগ্রাম ফটো ও ক্যারোসেল স্লাইড ডাউনলোড করুন HD-তে',
+    heroSubtitle:
+      'পাবলিক ইনস্টাগ্রাম সিঙ্গেল ছবি ও মাল্টি-স্লাইড ক্যারোসেল পোস্ট অরিজিনাল কোয়ালিটিতে সেভ করুন। প্রতিটি ছবি আলাদাভাবে অথবা সবগুলো স্লাইড একসাথে একটি ZIP ফাইলে ডাউনলোড করুন।',
+    placeholder: 'ইনস্টাগ্রাম ফটো বা ক্যারোসেল পোস্টের লিংক এখানে পেস্ট করুন...',
+  },
 };
 
 export function getLocalizedPlatformConfig(
@@ -78,6 +86,8 @@ export function getLocalizedPlatformConfig(
       ? HOME_PLATFORM_CONFIG
       : platform === 'insta-audio'
       ? INSTA_AUDIO_PLATFORM_CONFIG
+      : platform === 'instagram-photo-download'
+      ? INSTAGRAM_PHOTO_PLATFORM_CONFIG
       : PLATFORMS[platform] || HOME_PLATFORM_CONFIG;
   if (locale !== 'bn') return base;
 

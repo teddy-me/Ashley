@@ -7,6 +7,7 @@ import {
   getPublicPageBootstrap,
 } from '@/lib/cms-seo';
 import { PlatformPageClient } from '@/components/PlatformPageClient';
+import { InstagramPhotoPageClient } from '@/components/InstagramPhotoPageClient';
 import { TranscriptPageClient } from '@/components/TranscriptPageClient';
 import type { CmsPageSlug } from '@/lib/cms-types';
 import type { PagePlatform } from '@/lib/platforms';
@@ -17,6 +18,7 @@ const VALID_SUBPAGES: ReadonlyArray<Exclude<CmsPageSlug, 'home'>> = [
   'youtube',
   'instagram',
   'insta-audio',
+  'instagram-photo-download',
   'tiktok',
   'reddit',
   'youtube-transcript',
@@ -72,6 +74,13 @@ export default async function DynamicLangPlatformPage({
       ))}
       {typedSlug === 'youtube-transcript' ? (
         <TranscriptPageClient locale={code} />
+      ) : typedSlug === 'instagram-photo-download' ? (
+        <InstagramPhotoPageClient
+          locale={code}
+          cmsContent={content}
+          activeLanguages={activeLanguages}
+          siteName={siteName}
+        />
       ) : (
         <PlatformPageClient
           platform={typedSlug as PagePlatform}

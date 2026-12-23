@@ -45,7 +45,7 @@ function sanitizeFilename(rawName: string): string {
     .slice(0, 80);
 
   if (!cleaned) return 'SaveVibe_Video.mp4';
-  if (/\.(mp4|m4a|mp3|webm|mkv)$/i.test(cleaned)) return cleaned;
+  if (/\.(mp4|m4a|mp3|webm|mkv|jpg|jpeg|png|webp|avif|gif|zip)$/i.test(cleaned)) return cleaned;
   return `${cleaned}.mp4`;
 }
 
@@ -180,19 +180,33 @@ async function fetchWithSafeRedirects(
   throw new Error('Too many redirects from upstream media host.');
 }
 
+function inferMimeFromFilename(filename: string): string {
+  const lower = filename.toLowerCase();
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  if (lower.endsWith('.avif')) return 'image/avif';
+  if (lower.endsWith('.gif')) return 'image/gif';
+  if (lower.endsWith('.zip')) return 'application/zip';
+  if (lower.endsWith('.m4a')) return 'audio/mp4';
+  if (lower.endsWith('.mp3')) return 'audio/mpeg';
+  return 'video/mp4';
+}
+
 function buildDownloadResponseHeaders(
   upstreamRes: Response,
   rawFilename: string,
   dl: string
 ): Headers {
-  const upstreamType = upstreamRes.headers.get('content-type') || 'video/mp4';
   const safeFilename = sanitizeFilename(rawFilename);
+  const fallbackMime = inferMimeFromFilename(safeFilename);
+  const upstreamType = upstreamRes.headers.get('content-type') || fallbackMime;
   const disposition = dl === '0' ? 'inline' : 'attachment';
 
   const responseHeaders = new Headers();
   responseHeaders.set(
     'Content-Type',
-    upstreamType.includes('octet-stream') ? 'video/mp4' : upstreamType
+    upstreamType.includes('octet-stream') ? fallbackMime : upstreamType
   );
   responseHeaders.set(
     'Content-Disposition',

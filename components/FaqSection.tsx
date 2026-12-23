@@ -35,6 +35,7 @@ export const FaqSection: React.FC<FaqSectionProps> = ({
   const platformConfig = getLocalizedPlatformConfig(platform, isBn ? 'bn' : 'en');
   const isHome = platform === 'home';
   const isInstaAudio = platform === 'insta-audio';
+  const isInstaPhoto = platform === 'instagram-photo-download';
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   const toggleFaq = (index: number) => {
@@ -63,11 +64,15 @@ export const FaqSection: React.FC<FaqSectionProps> = ({
               ? 'কীভাবে অনলাইনে সোশ্যাল মিডিয়া ভিডিও ডাউনলোড করবেন'
               : isInstaAudio
               ? 'কীভাবে অনলাইনে ইনস্টাগ্রাম অডিও ডাউনলোড করবেন'
+              : isInstaPhoto
+              ? 'কীভাবে অনলাইনে ইনস্টাগ্রাম ফটো ও ক্যারোসেল ডাউনলোড করবেন'
               : `কীভাবে অনলাইনে ${platformConfig.name} ভিডিও ডাউনলোড করবেন`
             : isHome
             ? 'How to Download Social Media Videos Online'
             : isInstaAudio
             ? 'How to Download Instagram Audio Online'
+            : isInstaPhoto
+            ? 'How to Download Instagram Photos & Carousels Online'
             : `How to Download ${platformConfig.name} Videos Online`}
         </h2>
         <p className="text-xs sm:text-sm text-slate-600 max-w-xl mx-auto mb-8">
@@ -78,6 +83,8 @@ export const FaqSection: React.FC<FaqSectionProps> = ({
                 : 'ফেসবুক, ইনস্টাগ্রাম, টিকটক ও রেডিটের পাবলিক ভিডিও HD কোয়ালিটিতে সেভ করতে নিচের ৩টি সহজ ধাপ অনুসরণ করুন।'
               : isInstaAudio
               ? 'পাবলিক ইনস্টাগ্রাম রিলস, পোস্ট ও IGTV থেকে MP3 বা M4A অডিও সেভ করতে নিচের ৩টি সহজ ধাপ অনুসরণ করুন।'
+              : isInstaPhoto
+              ? 'পাবলিক ইনস্টাগ্রাম ফটো ও মাল্টি-স্লাইড ক্যারোসেল ZIP অথবা আলাদাভাবে সেভ করতে নিচের ৩টি সহজ ধাপ অনুসরণ করুন।'
               : `পাবলিক ${platformConfig.name} ভিডিও ও অডিও HD কোয়ালিটিতে সেভ করতে নিচের ৩টি সহজ ধাপ অনুসরণ করুন।`
             : isHome
             ? isYouTubeDownloaderEnabled()
@@ -85,6 +92,8 @@ export const FaqSection: React.FC<FaqSectionProps> = ({
               : 'Follow these 3 simple steps to save public Facebook, Instagram, TikTok, and Reddit videos in HD quality.'
             : isInstaAudio
             ? 'Follow these 3 simple steps to extract MP3 or M4A audio from public Instagram Reels, posts, and IGTV clips.'
+            : isInstaPhoto
+            ? 'Follow these 3 simple steps to save public Instagram photos and multi-slide carousels individually or in a single ZIP file.'
             : `Follow these 3 simple steps to save public ${platformConfig.name} videos and audio clips in HD quality.`}
         </p>
 
@@ -131,9 +140,13 @@ export const FaqSection: React.FC<FaqSectionProps> = ({
             {isBn
               ? isHome
                 ? 'Save Vibe দিয়ে সোশ্যাল মিডিয়া ভিডিও ডাউনলোড সংক্রান্ত সাধারণ প্রশ্ন ও উত্তর নিচে দেখুন।'
+                : isInstaPhoto
+                ? 'ইনস্টাগ্রাম ফটো ও ক্যারোসেল ZIP ডাউনলোড সম্পর্কে সাধারণ প্রশ্নগুলোর উত্তর নিচে দেওয়া হলো।'
                 : `${platformConfig.name} ভিডিও ডাউনলোড সম্পর্কে আপনার সাধারণ প্রশ্নগুলোর উত্তর নিচে দেওয়া হলো।`
               : isHome
               ? 'Got questions about downloading social media videos with Save Vibe? Find quick answers below.'
+              : isInstaPhoto
+              ? 'Got questions about downloading Instagram photos or carousel ZIPs? Find quick answers below.'
               : `Got questions about downloading ${platformConfig.name} videos? Find all the quick answers below.`}
           </p>
         </div>
