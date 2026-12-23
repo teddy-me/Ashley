@@ -38,6 +38,12 @@ async function verifyEdgeHmacToken(token: string, secret: string): Promise<boole
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
+  if (pathname === '/Instagram-dp-downloader' || pathname === '/bn/Instagram-dp-downloader') {
+    const target = req.nextUrl.clone();
+    target.pathname = pathname.replace('/Instagram-dp-downloader', '/instagram-dp-downloader');
+    return NextResponse.redirect(target, 308);
+  }
+
   const isAdminPage = pathname === '/admin' || pathname.startsWith('/admin/');
   const isAdminApi = pathname.startsWith('/api/admin');
 
@@ -148,5 +154,10 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/api/admin/:path*'],
+  matcher: [
+    '/admin/:path*',
+    '/api/admin/:path*',
+    '/Instagram-dp-downloader',
+    '/bn/Instagram-dp-downloader',
+  ],
 };
