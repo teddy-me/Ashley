@@ -8,9 +8,9 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 const IG_BROWSER_UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36';
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const IG_MOBILE_UA =
-  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Mobile/15E148 Safari/604.1';
 const IG_CRAWLER_UAS = [
   'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
   'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)',
@@ -18,8 +18,19 @@ const IG_CRAWLER_UAS = [
 ];
 
 const IG_APP_ID = '936619743392459';
-const IG_GRAPHQL_DOC_IDS = ['10015901848480474', '8845758582119845', '7153676471419372'];
-const IG_QUERY_HASHES = ['b3055c01b4b222b8a47dc12b090e4e64', '2b0673e0dc4580674a88d426fe00ea90'];
+const IG_GRAPHQL_DOC_IDS = [
+  '8845758582119845',
+  '10015901848480474',
+  '9510064595728286',
+  '27029608833339970',
+  '7153676471419372',
+];
+const IG_QUERY_HASHES = [
+  'b3055c01b4b222b8a47dc12b090e4e64',
+  '2b0673e0dc4580674a88d426fe00ea90',
+];
+const IG_SHORTCODE_ALPHABET =
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const MAX_REDIRECTS = 5;
 
 export interface ExtractedSlide {
@@ -48,6 +59,116 @@ interface ParsedPostResult {
   username: string;
   caption: string;
   slides: RawMediaSlide[];
+  structured: boolean;
+}
+
+interface CookieJar {
+  map: Map<string, string>;
+  header(): string;
+  get(name: string): string;
+  mergeFromResponse(res: Response): void;
+}
+
+function createCookieJar(rawCookies: string): CookieJar {
+  const map = new Map<string, string>();
+
+  if (rawCookies && rawCookies.trim()) {
+    const lines = rawCookies.split(/\r?\n/);
+    const looksNetscape =
+      rawCookies.includes('# Netscape') ||
+      lines.some((l) => {
+        const t = l.trim();
+        return t && !t.startsWith('#') && t.split('\t').length >= 7;
+      });
+
+    if (looksNetscape) {
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        // Support #HttpOnly_ prefix used in Netscape cookie exports
+        const normalized = trimmed.startsWith('#HttpOnly_')
+          ? trimmed.slice('#HttpOnly_'.length)
+          : trimmed.startsWith('#')
+          ? ''
+          : trimmed;
+        if (!normalized) continue;
+        const parts = normalized.split('\t');
+        if (parts.length >= 7) {
+          const domain = parts[0].toLowerCase();
+          if (domain.includes('instagram') || domain.includes('instagr.am')) {
+            const name = parts[5].trim();
+            const val = parts.slice(6).join('\t').trim();
+            if (name && val) map.set(name, val);
+          }
+        }
+      }
+    } else {
+      // Raw "name=value; name2=value2" header string
+      const cleaned = rawCookies.replace(/\r?\n/g, '; ');
+      for (const pair of cleaned.split(';')) {
+        const eqIdx = pair.indexOf('=');
+        if (eqIdx <= 0) continue;
+        const name = pair.slice(0, eqIdx).trim();
+        const val = pair.slice(eqIdx + 1).trim();
+        if (name && val && !/^cookie$/i.test(name)) {
+          map.set(name, val);
+        }
+      }
+    }
+  }
+
+  return {
+    map,
+    header() {
+      return Array.from(map.entries())
+        .map(([k, v]) => `${k}=${v}`)
+        .join('; ');
+    },
+    get(name: string) {
+      return map.get(name) || '';
+    },
+    mergeFromResponse(res: Response) {
+      const headersAny = res.headers as unknown as {
+        getSetCookie?: () => string[];
+      };
+      const setCookies =
+        typeof headersAny.getSetCookie === 'function'
+          ? headersAny.getSetCookie()
+          : (res.headers.get('set-cookie') || '').split(/,(?=[^;,\s]+=)/);
+
+      for (const cookieStr of setCookies) {
+        if (!cookieStr) continue;
+        const firstPart = cookieStr.split(';')[0]?.trim();
+        if (!firstPart) continue;
+        const eqIdx = firstPart.indexOf('=');
+        if (eqIdx <= 0) continue;
+        const name = firstPart.slice(0, eqIdx).trim();
+        const val = firstPart.slice(eqIdx + 1).trim();
+        if (name && val && val !== '""' && val !== "''") {
+          if (!map.has(name)) {
+            map.set(name, val);
+          }
+        }
+      }
+    },
+  };
+}
+
+function shortcodeToMediaId(shortcode: string): string | null {
+  try {
+    // Strip private-post suffix if longer than standard 11 chars
+    const clean = shortcode.slice(0, 11);
+    let id = BigInt(0);
+    for (let i = 0; i < clean.length; i++) {
+      const ch = clean[i];
+      const idx = IG_SHORTCODE_ALPHABET.indexOf(ch);
+      if (idx === -1) return null;
+      id = id * BigInt(64) + BigInt(idx);
+    }
+    return id.toString();
+  } catch {
+    return null;
+  }
 }
 
 function extractHttpUrl(input: string): string {
@@ -137,6 +258,15 @@ function isSafeHttpsImageUrl(raw: string): boolean {
   }
 }
 
+function getImageDedupKey(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    return `${parsed.hostname}${parsed.pathname}`.toLowerCase();
+  } catch {
+    return rawUrl.split('?')[0].toLowerCase();
+  }
+}
+
 function sanitizeFileBase(text: string, fallback: string): string {
   const cleaned = text
     .replace(/[^\w.\-]+/g, '_')
@@ -145,24 +275,113 @@ function sanitizeFileBase(text: string, fallback: string): string {
   return cleaned || `instagram_${fallback}`;
 }
 
+/**
+ * Extracts a balanced JSON object/array starting at `startIdx` (`{` or `[`),
+ * safely respecting JSON string literals and backslash escapes.
+ */
+function extractBalancedJson(text: string, startIdx: number): string | null {
+  const openChar = text[startIdx];
+  if (openChar !== '{' && openChar !== '[') return null;
+  const closeChar = openChar === '{' ? '}' : ']';
+
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+
+  for (let i = startIdx; i < text.length; i++) {
+    const ch = text[i];
+
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+
+    if (ch === '"') {
+      inString = true;
+    } else if (ch === openChar || (openChar === '{' && ch === '[') || (openChar === '[' && ch === '{')) {
+      depth += 1;
+    } else if (ch === closeChar || (openChar === '{' && ch === ']') || (openChar === '[' && ch === '}')) {
+      depth -= 1;
+      if (depth === 0) {
+        return text.slice(startIdx, i + 1);
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Extracts a balanced JSON string literal starting at the opening `"` quote index.
+ */
+function extractJsonStringLiteral(text: string, openQuoteIdx: number): string | null {
+  if (text[openQuoteIdx] !== '"') return null;
+  let escaped = false;
+  for (let i = openQuoteIdx + 1; i < text.length; i++) {
+    const ch = text[i];
+    if (escaped) {
+      escaped = false;
+    } else if (ch === '\\') {
+      escaped = true;
+    } else if (ch === '"') {
+      return text.slice(openQuoteIdx, i + 1);
+    }
+  }
+  return null;
+}
+
+function considerResult(
+  current: ParsedPostResult | null,
+  candidate: ParsedPostResult | null
+): ParsedPostResult | null {
+  if (!candidate || candidate.slides.length === 0) return current;
+  if (!current) return candidate;
+  if (candidate.slides.length > current.slides.length) return candidate;
+  if (
+    candidate.slides.length === current.slides.length &&
+    candidate.structured &&
+    !current.structured
+  ) {
+    return candidate;
+  }
+  return current;
+}
+
 async function fetchIgWithSafeRedirects(
   initialUrl: string,
   headers: Record<string, string>,
   signal: AbortSignal,
+  cookieJar?: CookieJar,
   method: 'GET' | 'POST' = 'GET',
   body?: string
 ): Promise<{ res: Response; finalUrl: string }> {
   let currentUrl = assertSafeInstagramUrl(initialUrl).toString();
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    const reqHeaders = { ...headers };
+    if (cookieJar) {
+      const hdr = cookieJar.header();
+      if (hdr) reqHeaders['Cookie'] = hdr;
+    }
+
     const res = await fetch(currentUrl, {
       method: hop === 0 ? method : 'GET',
-      headers,
+      headers: reqHeaders,
       body: hop === 0 ? body : undefined,
       redirect: 'manual',
       signal,
       cache: 'no-store',
     });
+
+    if (cookieJar) {
+      cookieJar.mergeFromResponse(res);
+    }
 
     if (res.status >= 300 && res.status < 400) {
       const location = res.headers.get('location');
@@ -183,7 +402,7 @@ async function fetchIgWithSafeRedirects(
 
 async function resolveShortcode(
   cleanUrl: string,
-  cookies: string,
+  cookieJar: CookieJar,
   signal: AbortSignal
 ): Promise<string | null> {
   const direct = extractShortcodeFromUrl(cleanUrl);
@@ -194,9 +413,8 @@ async function resolveShortcode(
       'User-Agent': IG_MOBILE_UA,
       Accept: 'text/html,application/xhtml+xml,*/*;q=0.8',
     };
-    if (cookies) headers['Cookie'] = cookies;
 
-    const { res, finalUrl } = await fetchIgWithSafeRedirects(cleanUrl, headers, signal);
+    const { res, finalUrl } = await fetchIgWithSafeRedirects(cleanUrl, headers, signal, cookieJar);
     const fromFinal = extractShortcodeFromUrl(finalUrl);
     if (fromFinal) {
       await res.body?.cancel().catch(() => {});
@@ -223,7 +441,10 @@ function pickBestCandidateImage(node: Record<string, unknown>): {
   const resources = node.display_resources;
   if (Array.isArray(resources) && resources.length > 0) {
     const sorted = [...resources]
-      .filter((r): r is Record<string, unknown> => Boolean(r && typeof r === 'object' && typeof (r as Record<string, unknown>).src === 'string'))
+      .filter(
+        (r): r is Record<string, unknown> =>
+          Boolean(r && typeof r === 'object' && typeof (r as Record<string, unknown>).src === 'string')
+      )
       .sort((a, b) => Number(b.config_width || 0) - Number(a.config_width || 0));
     if (sorted.length > 0) {
       return {
@@ -261,7 +482,10 @@ function pickBestCandidateImage(node: Record<string, unknown>): {
 }
 
 function parseMediaNode(media: Record<string, unknown>, fallbackShortcode: string): ParsedPostResult | null {
-  const shortcode = typeof media.shortcode === 'string' && media.shortcode ? media.shortcode : fallbackShortcode;
+  const shortcode =
+    (typeof media.shortcode === 'string' && media.shortcode) ||
+    (typeof media.code === 'string' && media.code) ||
+    fallbackShortcode;
   const owner = media.owner as Record<string, unknown> | undefined;
   const user = media.user as Record<string, unknown> | undefined;
   const username =
@@ -281,17 +505,27 @@ function parseMediaNode(media: Record<string, unknown>, fallbackShortcode: strin
   }
 
   const slides: RawMediaSlide[] = [];
+  const seenKeys = new Set<string>();
+  const pushSlide = (slide: RawMediaSlide) => {
+    const key = getImageDedupKey(slide.imageUrl);
+    if (!slide.imageUrl || seenKeys.has(key)) return;
+    seenKeys.add(key);
+    slides.push(slide);
+  };
+
+  let structured = false;
 
   // Format 1: GraphQL / Embed edge_sidecar_to_children
   const sidecar = media.edge_sidecar_to_children as { edges?: Array<{ node?: Record<string, unknown> }> } | undefined;
   if (Array.isArray(sidecar?.edges) && sidecar.edges.length > 0) {
+    structured = true;
     for (const edge of sidecar.edges) {
       const node = edge?.node;
       if (!node || typeof node !== 'object') continue;
       const bestImg = pickBestCandidateImage(node);
       if (!bestImg) continue;
       const isVideo = Boolean(node.is_video) || typeof node.video_url === 'string';
-      slides.push({
+      pushSlide({
         id: String(node.id || node.shortcode || `slide_${slides.length + 1}`),
         type: isVideo ? 'video' : 'image',
         imageUrl: bestImg.url,
@@ -302,8 +536,9 @@ function parseMediaNode(media: Record<string, unknown>, fallbackShortcode: strin
     }
   }
 
-  // Format 2: Private/Web API v1 carousel_media
+  // Format 2: Private / Web API v1 carousel_media
   if (slides.length === 0 && Array.isArray(media.carousel_media) && media.carousel_media.length > 0) {
+    structured = true;
     for (const rawItem of media.carousel_media) {
       if (!rawItem || typeof rawItem !== 'object') continue;
       const node = rawItem as Record<string, unknown>;
@@ -311,7 +546,7 @@ function parseMediaNode(media: Record<string, unknown>, fallbackShortcode: strin
       if (!bestImg) continue;
       const videoVersions = node.video_versions as Array<{ url?: string }> | undefined;
       const isVideo = node.media_type === 2 || (Array.isArray(videoVersions) && videoVersions.length > 0);
-      slides.push({
+      pushSlide({
         id: String(node.id || node.pk || `slide_${slides.length + 1}`),
         type: isVideo ? 'video' : 'image',
         imageUrl: bestImg.url,
@@ -331,7 +566,7 @@ function parseMediaNode(media: Record<string, unknown>, fallbackShortcode: strin
         Boolean(media.is_video) ||
         media.media_type === 2 ||
         (Array.isArray(videoVersions) && videoVersions.length > 0);
-      slides.push({
+      pushSlide({
         id: String(media.id || media.pk || shortcode),
         type: isVideo ? 'video' : 'image',
         imageUrl: bestImg.url,
@@ -354,101 +589,193 @@ function parseMediaNode(media: Record<string, unknown>, fallbackShortcode: strin
     username,
     caption: caption.replace(/\s+/g, ' ').trim().slice(0, 200),
     slides,
+    structured,
   };
 }
 
-function findShortcodeMediaRecursive(obj: unknown, depth: number = 0): Record<string, unknown> | null {
-  if (!obj || typeof obj !== 'object' || depth > 8) return null;
-  const rec = obj as Record<string, unknown>;
+/**
+ * Walks a parsed JSON payload and collects the best ParsedPostResult matching `shortcode`,
+ * preferring nodes whose shortcode/code matches exactly and that carry the most slides.
+ */
+function findBestPostInJson(root: unknown, shortcode: string): ParsedPostResult | null {
+  let bestExact: ParsedPostResult | null = null;
+  let bestAny: ParsedPostResult | null = null;
+  const visited = new Set<object>();
 
-  if (rec.xdt_shortcode_media && typeof rec.xdt_shortcode_media === 'object') {
-    return rec.xdt_shortcode_media as Record<string, unknown>;
-  }
-  if (rec.shortcode_media && typeof rec.shortcode_media === 'object') {
-    return rec.shortcode_media as Record<string, unknown>;
-  }
-  if (Array.isArray(rec.items) && rec.items.length > 0 && rec.items[0] && typeof rec.items[0] === 'object') {
-    const item = rec.items[0] as Record<string, unknown>;
-    if (item.carousel_media || item.image_versions2 || item.display_url) {
-      return item;
-    }
-  }
-  if (rec.edge_sidecar_to_children || rec.carousel_media) {
-    return rec;
-  }
+  const walk = (node: unknown, depth: number) => {
+    if (!node || typeof node !== 'object' || depth > 14) return;
+    if (visited.has(node as object)) return;
+    visited.add(node as object);
 
-  for (const val of Object.values(rec)) {
-    if (val && typeof val === 'object') {
-      const hit = findShortcodeMediaRecursive(val, depth + 1);
-      if (hit) return hit;
+    if (Array.isArray(node)) {
+      for (const item of node) {
+        walk(item, depth + 1);
+      }
+      return;
     }
-  }
-  return null;
+
+    const rec = node as Record<string, unknown>;
+    const nodeCode =
+      (typeof rec.shortcode === 'string' && rec.shortcode) ||
+      (typeof rec.code === 'string' && rec.code) ||
+      '';
+    const hasMediaPayload =
+      Boolean(rec.edge_sidecar_to_children) ||
+      Array.isArray(rec.carousel_media) ||
+      Boolean(rec.image_versions2) ||
+      typeof rec.display_url === 'string';
+
+    if (hasMediaPayload) {
+      const parsed = parseMediaNode(rec, shortcode);
+      if (parsed) {
+        if (nodeCode && nodeCode === shortcode) {
+          bestExact = considerResult(bestExact, parsed);
+        } else {
+          bestAny = considerResult(bestAny, parsed);
+        }
+      }
+    }
+
+    for (const val of Object.values(rec)) {
+      if (val && typeof val === 'object') {
+        walk(val, depth + 1);
+      }
+    }
+  };
+
+  walk(root, 0);
+  return bestExact || bestAny;
 }
 
-function parseEmbedHtml(html: string, shortcode: string): ParsedPostResult | null {
-  // 1. Parse JSON string passed to __additionalDataLoaded or contextJSON
-  const contextMatch = html.match(/"contextJSON"\s*:\s*"((?:\\.|[^"\\])*)"/);
-  if (contextMatch) {
+/**
+ * Parses HTML from /embed/captioned/, /embed/, or the main post page using
+ * bracket-balanced JSON extraction and `<script type="application/json">` scanning.
+ */
+function parseInstagramHtml(html: string, shortcode: string): ParsedPostResult | null {
+  let best: ParsedPostResult | null = null;
+
+  // 1. Parse ALL <script type="application/json"...> blocks (Relay/SJS payloads)
+  const scriptJsonRegex = /<script[^>]+type=["']application\/json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  let scriptMatch: RegExpExecArray | null;
+  while ((scriptMatch = scriptJsonRegex.exec(html)) !== null) {
+    const rawContent = scriptMatch[1]?.trim();
+    if (!rawContent || rawContent.length < 30) continue;
+    if (
+      !rawContent.includes('edge_sidecar_to_children') &&
+      !rawContent.includes('carousel_media') &&
+      !rawContent.includes('shortcode_media') &&
+      !rawContent.includes('image_versions2') &&
+      !rawContent.includes('display_url')
+    ) {
+      continue;
+    }
     try {
-      const decodedStr = JSON.parse(`"${contextMatch[1]}"`) as string;
+      const parsed = JSON.parse(rawContent) as unknown;
+      best = considerResult(best, findBestPostInJson(parsed, shortcode));
+    } catch {
+      // skip malformed script block
+    }
+  }
+
+  // 2. Parse ALL "contextJSON": "..." escaped JSON strings (embed/captioned format)
+  const contextKeyRegex = /"contextJSON"\s*:\s*"/g;
+  let ctxMatch: RegExpExecArray | null;
+  while ((ctxMatch = contextKeyRegex.exec(html)) !== null) {
+    const quoteIdx = ctxMatch.index + ctxMatch[0].length - 1;
+    const strLiteral = extractJsonStringLiteral(html, quoteIdx);
+    if (!strLiteral) continue;
+    try {
+      const decodedStr = JSON.parse(strLiteral) as string;
       const parsedCtx = JSON.parse(decodedStr) as unknown;
-      const mediaNode = findShortcodeMediaRecursive(parsedCtx);
-      if (mediaNode) {
-        const res = parseMediaNode(mediaNode, shortcode);
-        if (res && res.slides.length > 0) return res;
-      }
+      best = considerResult(best, findBestPostInJson(parsedCtx, shortcode));
     } catch {
-      // continue to next strategy
+      // skip
     }
   }
 
-  // 2. Parse gql_data embedded in script tag
-  const gqlMatch = html.match(/"gql_data"\s*:\s*(\{[\s\S]*?\})\s*,\s*"/);
-  if (gqlMatch) {
+  // 3. Parse ALL "gql_data": { ... } using bracket-balanced extraction (no truncation!)
+  const gqlKeyRegex = /"gql_data"\s*:\s*\{/g;
+  let gqlMatch: RegExpExecArray | null;
+  while ((gqlMatch = gqlKeyRegex.exec(html)) !== null) {
+    const braceIdx = gqlMatch.index + gqlMatch[0].length - 1;
+    const objStr = extractBalancedJson(html, braceIdx);
+    if (!objStr) continue;
     try {
-      const parsedGql = JSON.parse(gqlMatch[1]) as unknown;
-      const mediaNode = findShortcodeMediaRecursive(parsedGql);
-      if (mediaNode) {
-        const res = parseMediaNode(mediaNode, shortcode);
-        if (res && res.slides.length > 0) return res;
-      }
+      const parsedGql = JSON.parse(objStr) as unknown;
+      best = considerResult(best, findBestPostInJson(parsedGql, shortcode));
     } catch {
-      // ignore
+      // skip
     }
   }
 
-  // 3. Parse window.__additionalDataLoaded(...) payload
-  const additionalMatch = html.match(/window\.__additionalDataLoaded\([^,]+,\s*(\{[\s\S]*?\})\s*\);/);
-  if (additionalMatch) {
+  // 4. Parse window.__additionalDataLoaded(..., { ... }) using bracket-balanced extraction
+  const addKeyRegex = /window\.__additionalDataLoaded\s*\([^,]+,\s*\{/g;
+  let addMatch: RegExpExecArray | null;
+  while ((addMatch = addKeyRegex.exec(html)) !== null) {
+    const braceIdx = addMatch.index + addMatch[0].length - 1;
+    const objStr = extractBalancedJson(html, braceIdx);
+    if (!objStr) continue;
     try {
-      const parsedAdd = JSON.parse(additionalMatch[1]) as unknown;
-      const mediaNode = findShortcodeMediaRecursive(parsedAdd);
-      if (mediaNode) {
-        const res = parseMediaNode(mediaNode, shortcode);
-        if (res && res.slides.length > 0) return res;
-      }
+      const parsedAdd = JSON.parse(objStr) as unknown;
+      best = considerResult(best, findBestPostInJson(parsedAdd, shortcode));
     } catch {
-      // ignore
+      // skip
     }
   }
 
-  // 4. Fallback: scrape EmbeddedMediaImage src URLs + username from embed HTML
+  // 5. Parse inline "xdt_shortcode_media": { ... } or "shortcode_media": { ... } anywhere in scripts
+  const mediaKeyRegex = /"(?:xdt_shortcode_media|shortcode_media)"\s*:\s*\{/g;
+  let mediaKeyMatch: RegExpExecArray | null;
+  while ((mediaKeyMatch = mediaKeyRegex.exec(html)) !== null) {
+    const braceIdx = mediaKeyMatch.index + mediaKeyMatch[0].length - 1;
+    const objStr = extractBalancedJson(html, braceIdx);
+    if (!objStr) continue;
+    try {
+      const parsedMedia = JSON.parse(objStr) as unknown;
+      best = considerResult(best, findBestPostInJson(parsedMedia, shortcode));
+    } catch {
+      // skip
+    }
+  }
+
+  // If we already found a rich structured carousel result, return it right away
+  if (best && best.structured && best.slides.length >= 2) {
+    return best;
+  }
+
+  // 6. Unstructured HTML / string fallback (scans all carousel display_url / img tags)
   const urls: string[] = [];
   const seen = new Set<string>();
   const addUrl = (raw: string) => {
     const clean = decodeHtmlEntities(unescapeJsonString(raw)).trim();
     if (!/^https:\/\/[a-z0-9.-]*(?:cdninstagram\.com|fbcdn\.net)\//i.test(clean)) return;
     if (/profile_pic|s150x150|s320x320|\/t51\.2885-19\//i.test(clean)) return;
-    const baseKey = clean.split('?')[0];
-    if (seen.has(baseKey)) return;
-    seen.add(baseKey);
+    const dedupKey = getImageDedupKey(clean);
+    if (seen.has(dedupKey)) return;
+    seen.add(dedupKey);
     urls.push(clean);
   };
 
-  const displayMatches = html.matchAll(/"display_url"\s*:\s*"([^"]+)"/g);
-  for (const m of displayMatches) {
-    addUrl(m[1]);
+  // Prefer scoping inside edge_sidecar_to_children block if present in raw text
+  const sidecarIdx = html.indexOf('edge_sidecar_to_children');
+  if (sidecarIdx !== -1) {
+    const sidecarBrace = html.indexOf('{', sidecarIdx);
+    if (sidecarBrace !== -1) {
+      const sidecarBlock = extractBalancedJson(html, sidecarBrace);
+      if (sidecarBlock) {
+        const displayInSidecar = sidecarBlock.matchAll(/"display_url"\s*:\s*"([^"]+)"/g);
+        for (const m of displayInSidecar) {
+          addUrl(m[1]);
+        }
+      }
+    }
+  }
+
+  if (urls.length === 0) {
+    const displayMatches = html.matchAll(/"display_url"\s*:\s*"([^"]+)"/g);
+    for (const m of displayMatches) {
+      addUrl(m[1]);
+    }
   }
 
   if (urls.length === 0) {
@@ -458,28 +785,106 @@ function parseEmbedHtml(html: string, shortcode: string): ParsedPostResult | nul
     }
   }
 
-  if (urls.length === 0) return null;
+  if (urls.length > 0) {
+    const userMatch = html.match(/class="UsernameText"[^>]*>([^<]+)</i);
+    const username = userMatch ? decodeHtmlEntities(userMatch[1]).trim() : best?.username || 'instagram';
+    const fallbackRes: ParsedPostResult = {
+      shortcode,
+      username,
+      caption: best?.caption || '',
+      slides: urls.map((u, idx) => ({
+        id: `${shortcode}_${idx + 1}`,
+        type: 'image',
+        imageUrl: u,
+      })),
+      structured: false,
+    };
+    best = considerResult(best, fallbackRes);
+  }
 
-  const userMatch = html.match(/class="UsernameText"[^>]*>([^<]+)</i);
-  const username = userMatch ? decodeHtmlEntities(userMatch[1]).trim() : 'instagram';
+  return best;
+}
 
-  return {
-    shortcode,
-    username,
-    caption: '',
-    slides: urls.map((u, idx) => ({
-      id: `${shortcode}_${idx + 1}`,
-      type: 'image',
-      imageUrl: u,
-    })),
-  };
+async function tryInstagramEmbed(
+  shortcode: string,
+  cookieJar: CookieJar,
+  signal: AbortSignal
+): Promise<ParsedPostResult | null> {
+  const endpoints = [
+    `https://www.instagram.com/p/${shortcode}/embed/captioned/`,
+    `https://www.instagram.com/p/${shortcode}/embed/`,
+  ];
+
+  let best: ParsedPostResult | null = null;
+  for (const url of endpoints) {
+    try {
+      const { res } = await fetchIgWithSafeRedirects(
+        url,
+        {
+          'User-Agent': IG_BROWSER_UA,
+          Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.9',
+          Referer: 'https://www.instagram.com/',
+          'Sec-Fetch-Dest': 'iframe',
+          'Sec-Fetch-Mode': 'navigate',
+          'Sec-Fetch-Site': 'cross-site',
+        },
+        signal,
+        cookieJar
+      );
+      if (!res.ok) {
+        await res.body?.cancel().catch(() => {});
+        continue;
+      }
+      const html = await res.text();
+      best = considerResult(best, parseInstagramHtml(html, shortcode));
+      if (best && best.structured && best.slides.length >= 2) {
+        return best;
+      }
+    } catch {
+      // try next
+    }
+  }
+  return best;
+}
+
+async function tryInstagramPostHtml(
+  shortcode: string,
+  cookieJar: CookieJar,
+  signal: AbortSignal
+): Promise<ParsedPostResult | null> {
+  try {
+    const { res } = await fetchIgWithSafeRedirects(
+      `https://www.instagram.com/p/${shortcode}/`,
+      {
+        'User-Agent': IG_BROWSER_UA,
+        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Sec-Fetch-Dest': 'document',
+        'Sec-Fetch-Mode': 'navigate',
+        'Sec-Fetch-Site': 'none',
+        'Upgrade-Insecure-Requests': '1',
+      },
+      signal,
+      cookieJar
+    );
+    if (!res.ok) {
+      await res.body?.cancel().catch(() => {});
+      return null;
+    }
+    const html = await res.text();
+    return parseInstagramHtml(html, shortcode);
+  } catch {
+    return null;
+  }
 }
 
 async function tryInstagramGraphql(
   shortcode: string,
-  cookies: string,
+  cookieJar: CookieJar,
   signal: AbortSignal
 ): Promise<ParsedPostResult | null> {
+  const csrf = cookieJar.get('csrftoken');
   const baseHeaders: Record<string, string> = {
     'User-Agent': IG_BROWSER_UA,
     Accept: '*/*',
@@ -489,8 +894,13 @@ async function tryInstagramGraphql(
     'X-Requested-With': 'XMLHttpRequest',
     Origin: 'https://www.instagram.com',
     Referer: `https://www.instagram.com/p/${shortcode}/`,
+    'Sec-Fetch-Dest': 'empty',
+    'Sec-Fetch-Mode': 'cors',
+    'Sec-Fetch-Site': 'same-origin',
+    ...(csrf ? { 'X-CSRFToken': csrf } : {}),
   };
-  if (cookies) baseHeaders['Cookie'] = cookies;
+
+  let best: ParsedPostResult | null = null;
 
   // Modern doc_id POST GraphQL endpoint
   for (const docId of IG_GRAPHQL_DOC_IDS) {
@@ -512,6 +922,7 @@ async function tryInstagramGraphql(
           'Content-Type': 'application/x-www-form-urlencoded',
         },
         signal,
+        cookieJar,
         'POST',
         formBody
       );
@@ -520,10 +931,10 @@ async function tryInstagramGraphql(
         continue;
       }
       const json = (await res.json().catch(() => null)) as unknown;
-      const mediaNode = findShortcodeMediaRecursive(json);
-      if (mediaNode) {
-        const parsed = parseMediaNode(mediaNode, shortcode);
-        if (parsed && parsed.slides.length > 0) return parsed;
+      if (!json) continue;
+      best = considerResult(best, findBestPostInJson(json, shortcode));
+      if (best && best.structured && best.slides.length >= 2) {
+        return best;
       }
     } catch {
       // try next doc_id
@@ -534,89 +945,97 @@ async function tryInstagramGraphql(
   for (const queryHash of IG_QUERY_HASHES) {
     try {
       const endpoint = `https://www.instagram.com/graphql/query/?query_hash=${queryHash}&variables=${encodeURIComponent(
-        JSON.stringify({ shortcode, child_comment_count: 0, fetch_comment_count: 0, parent_comment_count: 0, has_threaded_comments: false })
+        JSON.stringify({
+          shortcode,
+          child_comment_count: 0,
+          fetch_comment_count: 0,
+          parent_comment_count: 0,
+          has_threaded_comments: false,
+        })
       )}`;
-      const { res } = await fetchIgWithSafeRedirects(endpoint, baseHeaders, signal);
+      const { res } = await fetchIgWithSafeRedirects(endpoint, baseHeaders, signal, cookieJar);
       if (!res.ok) {
         await res.body?.cancel().catch(() => {});
         continue;
       }
       const json = (await res.json().catch(() => null)) as unknown;
-      const mediaNode = findShortcodeMediaRecursive(json);
-      if (mediaNode) {
-        const parsed = parseMediaNode(mediaNode, shortcode);
-        if (parsed && parsed.slides.length > 0) return parsed;
+      if (!json) continue;
+      best = considerResult(best, findBestPostInJson(json, shortcode));
+      if (best && best.structured && best.slides.length >= 2) {
+        return best;
       }
     } catch {
       // continue
     }
   }
 
-  return null;
+  return best;
 }
 
-async function tryInstagramEmbed(
+async function tryInstagramV1MediaInfo(
   shortcode: string,
-  cookies: string,
+  cookieJar: CookieJar,
   signal: AbortSignal
 ): Promise<ParsedPostResult | null> {
-  const endpoints = [
-    `https://www.instagram.com/p/${shortcode}/embed/captioned/`,
-    `https://www.instagram.com/p/${shortcode}/embed/`,
-  ];
+  const mediaId = shortcodeToMediaId(shortcode);
+  if (!mediaId) return null;
 
-  for (const url of endpoints) {
-    try {
-      const headers: Record<string, string> = {
-        'User-Agent': IG_BROWSER_UA,
-        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        'Accept-Language': 'en-US,en;q=0.9',
-        Referer: 'https://www.instagram.com/',
-      };
-      if (cookies) headers['Cookie'] = cookies;
-
-      const { res } = await fetchIgWithSafeRedirects(url, headers, signal);
-      if (!res.ok) {
-        await res.body?.cancel().catch(() => {});
-        continue;
-      }
-      const html = await res.text();
-      const parsed = parseEmbedHtml(html, shortcode);
-      if (parsed && parsed.slides.length > 0) return parsed;
-    } catch {
-      // try next
-    }
-  }
-  return null;
-}
-
-async function tryInstagramJsonEndpoint(
-  shortcode: string,
-  cookies: string,
-  signal: AbortSignal
-): Promise<ParsedPostResult | null> {
+  const csrf = cookieJar.get('csrftoken');
   try {
-    const headers: Record<string, string> = {
-      'User-Agent': IG_BROWSER_UA,
-      Accept: 'application/json',
-      'X-IG-App-ID': IG_APP_ID,
-      Referer: `https://www.instagram.com/p/${shortcode}/`,
-    };
-    if (cookies) headers['Cookie'] = cookies;
-
     const { res } = await fetchIgWithSafeRedirects(
-      `https://www.instagram.com/p/${shortcode}/?__a=1&__d=dis`,
-      headers,
-      signal
+      `https://www.instagram.com/api/v1/media/${mediaId}/info/`,
+      {
+        'User-Agent': IG_BROWSER_UA,
+        Accept: '*/*',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'X-IG-App-ID': IG_APP_ID,
+        'X-ASBD-ID': '129477',
+        'X-Requested-With': 'XMLHttpRequest',
+        Referer: `https://www.instagram.com/p/${shortcode}/`,
+        ...(csrf ? { 'X-CSRFToken': csrf } : {}),
+      },
+      signal,
+      cookieJar
     );
     if (!res.ok) {
       await res.body?.cancel().catch(() => {});
       return null;
     }
     const json = (await res.json().catch(() => null)) as unknown;
-    const mediaNode = findShortcodeMediaRecursive(json);
-    if (!mediaNode) return null;
-    return parseMediaNode(mediaNode, shortcode);
+    if (!json) return null;
+    return findBestPostInJson(json, shortcode);
+  } catch {
+    return null;
+  }
+}
+
+async function tryInstagramJsonEndpoint(
+  shortcode: string,
+  cookieJar: CookieJar,
+  signal: AbortSignal
+): Promise<ParsedPostResult | null> {
+  const csrf = cookieJar.get('csrftoken');
+  try {
+    const { res } = await fetchIgWithSafeRedirects(
+      `https://www.instagram.com/p/${shortcode}/?__a=1&__d=dis`,
+      {
+        'User-Agent': IG_BROWSER_UA,
+        Accept: 'application/json',
+        'X-IG-App-ID': IG_APP_ID,
+        'X-Requested-With': 'XMLHttpRequest',
+        Referer: `https://www.instagram.com/p/${shortcode}/`,
+        ...(csrf ? { 'X-CSRFToken': csrf } : {}),
+      },
+      signal,
+      cookieJar
+    );
+    if (!res.ok) {
+      await res.body?.cancel().catch(() => {});
+      return null;
+    }
+    const json = (await res.json().catch(() => null)) as unknown;
+    if (!json) return null;
+    return findBestPostInJson(json, shortcode);
   } catch {
     return null;
   }
@@ -642,6 +1061,12 @@ async function tryInstagramMetaFallback(
         continue;
       }
       const html = await res.text();
+      // Try full JSON parsing first in case crawler HTML includes carousel data
+      const parsedFromHtml = parseInstagramHtml(html, shortcode);
+      if (parsedFromHtml && parsedFromHtml.slides.length >= 2) {
+        return parsedFromHtml;
+      }
+
       const ogImageMatch =
         html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) ||
         html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
@@ -655,7 +1080,11 @@ async function tryInstagramMetaFallback(
         const titleRaw = ogTitleMatch?.[1] ? decodeHtmlEntities(ogTitleMatch[1]) : '';
         const authorMatch = titleRaw.match(/\(@?([A-Za-z0-9._]+)\)/);
         const username = authorMatch?.[1] || 'instagram';
-        const caption = titleRaw.replace(/^[^:]+:\s*/, '').replace(/^["']|["']$/g, '').trim().slice(0, 200);
+        const caption = titleRaw
+          .replace(/^[^:]+:\s*/, '')
+          .replace(/^["']|["']$/g, '')
+          .trim()
+          .slice(0, 200);
         return {
           shortcode,
           username,
@@ -667,6 +1096,7 @@ async function tryInstagramMetaFallback(
               imageUrl: imgUrl,
             },
           ],
+          structured: false,
         };
       }
     } catch {
@@ -713,7 +1143,7 @@ async function tryBackendFallback(
         author?: string;
         title?: string;
         thumbnail?: string;
-        slides?: Array<{ imageUrl?: string; url?: string; width?: number; height?: number }>;
+        slides?: Array<{ imageUrl?: string; url?: string; width?: number; height?: number; type?: string }>;
       };
     } | null;
 
@@ -721,20 +1151,24 @@ async function tryBackendFallback(
     if (!data) return null;
 
     const rawSlides: RawMediaSlide[] = [];
+    const seen = new Set<string>();
     if (Array.isArray(data.slides) && data.slides.length > 0) {
       data.slides.forEach((s, idx) => {
         const u = s.imageUrl || s.url;
-        if (u && /^https?:\/\//i.test(u)) {
+        if (u && isSafeHttpsImageUrl(u)) {
+          const key = getImageDedupKey(u);
+          if (seen.has(key)) return;
+          seen.add(key);
           rawSlides.push({
             id: `${shortcode}_${idx + 1}`,
-            type: 'image',
+            type: s.type === 'video' ? 'video' : 'image',
             imageUrl: u,
             width: s.width,
             height: s.height,
           });
         }
       });
-    } else if (data.thumbnail && /^https?:\/\//i.test(data.thumbnail)) {
+    } else if (data.thumbnail && isSafeHttpsImageUrl(data.thumbnail)) {
       rawSlides.push({
         id: `${shortcode}_1`,
         type: 'image',
@@ -749,6 +1183,7 @@ async function tryBackendFallback(
       username: (data.author || 'instagram').replace(/^@/, ''),
       caption: (data.title || '').slice(0, 200),
       slides: rawSlides,
+      structured: Array.isArray(data.slides) && data.slides.length > 1,
     };
   } catch {
     return null;
@@ -830,15 +1265,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: pauseReason }, { status: 503 });
     }
 
-    const cookies = igCfg?.cookies?.trim() || '';
+    const rawCookies = igCfg?.cookies?.trim() || '';
     const proxyUrl = igCfg?.proxyUrl?.trim() || '';
     const userAgent = igCfg?.userAgent?.trim() || '';
+    const cookieJar = createCookieJar(rawCookies);
 
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 24000);
+    const timeout = setTimeout(() => controller.abort(), 28000);
 
     try {
-      const shortcode = await resolveShortcode(cleanUrl, cookies, controller.signal);
+      const shortcode = await resolveShortcode(cleanUrl, cookieJar, controller.signal);
       if (!shortcode) {
         return NextResponse.json(
           {
@@ -849,39 +1285,70 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      // Run extraction cascade from richest carousel source to single-image fallback
-      let result: ParsedPostResult | null = await tryInstagramGraphql(
-        shortcode,
-        cookies,
-        controller.signal
-      );
+      let bestResult: ParsedPostResult | null = null;
+      const hasRichCarousel = () => Boolean(bestResult && bestResult.structured && bestResult.slides.length >= 2);
 
-      if (!result || result.slides.length === 0) {
-        result = await tryInstagramEmbed(shortcode, cookies, controller.signal);
+      // 1. Embed page first (also primes anonymous csrftoken/ig_did cookies for GraphQL!)
+      bestResult = considerResult(bestResult, await tryInstagramEmbed(shortcode, cookieJar, controller.signal));
+
+      // 2. Main post HTML page (<script type="application/json"> Relay payloads)
+      if (!hasRichCarousel()) {
+        bestResult = considerResult(
+          bestResult,
+          await tryInstagramPostHtml(shortcode, cookieJar, controller.signal)
+        );
       }
 
-      if (!result || result.slides.length === 0) {
-        result = await tryInstagramJsonEndpoint(shortcode, cookies, controller.signal);
+      // 3. GraphQL query using primed/CMS cookies + X-CSRFToken
+      if (!hasRichCarousel()) {
+        bestResult = considerResult(
+          bestResult,
+          await tryInstagramGraphql(shortcode, cookieJar, controller.signal)
+        );
       }
 
-      if (!result || result.slides.length === 0) {
-        result = await tryInstagramMetaFallback(shortcode, controller.signal);
+      // 4. Web API v1 media/{id}/info/ (great when session cookies are available)
+      if (!hasRichCarousel()) {
+        bestResult = considerResult(
+          bestResult,
+          await tryInstagramV1MediaInfo(shortcode, cookieJar, controller.signal)
+        );
       }
 
-      if (!result || result.slides.length === 0) {
-        result = await tryBackendFallback(
-          cleanUrl,
-          shortcode,
-          cookies,
-          proxyUrl,
-          userAgent,
-          controller.signal
+      // 5. Legacy ?__a=1&__d=dis JSON endpoint
+      if (!hasRichCarousel()) {
+        bestResult = considerResult(
+          bestResult,
+          await tryInstagramJsonEndpoint(shortcode, cookieJar, controller.signal)
+        );
+      }
+
+      // 6. VPS backend fallback (returns slides[] if updated backend exposes carousel entries)
+      if (!hasRichCarousel()) {
+        bestResult = considerResult(
+          bestResult,
+          await tryBackendFallback(
+            cleanUrl,
+            shortcode,
+            rawCookies,
+            proxyUrl,
+            userAgent,
+            controller.signal
+          )
+        );
+      }
+
+      // 7. Last-resort OpenGraph meta fallback (single cover image only if everything else failed)
+      if (!bestResult || bestResult.slides.length === 0) {
+        bestResult = considerResult(
+          bestResult,
+          await tryInstagramMetaFallback(shortcode, controller.signal)
         );
       }
 
       clearTimeout(timeout);
 
-      if (!result || result.slides.length === 0) {
+      if (!bestResult || bestResult.slides.length === 0) {
         const failMsg =
           'Could not extract photos from this Instagram post. Make sure the account is public and the link is valid.';
         await recordDownloadEvent({
@@ -895,24 +1362,25 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: false, error: failMsg }, { status: 422 });
       }
 
-      const fileBase = sanitizeFileBase(result.username, result.shortcode);
-      const validSlides = result.slides.filter((s) => isSafeHttpsImageUrl(s.imageUrl));
+      const fileBase = sanitizeFileBase(bestResult.username, bestResult.shortcode);
+      const validSlides = bestResult.slides.filter((s) => isSafeHttpsImageUrl(s.imageUrl));
       if (validSlides.length === 0) {
         return NextResponse.json(
           { success: false, error: 'No valid photo URLs were found for this Instagram post.' },
           { status: 422 }
         );
       }
+
       const slides: ExtractedSlide[] = validSlides.map((s, idx) => {
         const slideNum = String(idx + 1).padStart(2, '0');
         const ext = inferImageExt(s.imageUrl);
-        const filename = `${fileBase}_${result.shortcode}_${slideNum}.${ext}`;
+        const filename = `${fileBase}_${bestResult!.shortcode}_${slideNum}.${ext}`;
         const previewUrl = buildSignedDownloadProxyUrl(s.imageUrl, filename, true);
         const downloadUrl = buildSignedDownloadProxyUrl(s.imageUrl, filename, false);
 
         return {
           index: idx + 1,
-          id: `${result!.shortcode}_${idx + 1}`,
+          id: `${bestResult!.shortcode}_${idx + 1}`,
           type: s.type,
           previewUrl,
           downloadUrl,
@@ -924,10 +1392,10 @@ export async function POST(req: NextRequest) {
       });
 
       const title =
-        result.caption ||
+        bestResult.caption ||
         (slides.length > 1
-          ? `Instagram Carousel (${slides.length} Photos) by @${result.username}`
-          : `Instagram Photo by @${result.username}`);
+          ? `Instagram Carousel (${slides.length} Photos) by @${bestResult.username}`
+          : `Instagram Photo by @${bestResult.username}`);
 
       await recordDownloadEvent({
         platform: 'instagram',
@@ -940,15 +1408,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         success: true,
         data: {
-          id: `ig_photos_${result.shortcode}`,
-          shortcode: result.shortcode,
+          id: `ig_photos_${bestResult.shortcode}`,
+          shortcode: bestResult.shortcode,
           originalUrl: cleanUrl,
           title,
-          author: `@${result.username}`,
-          username: result.username,
-          caption: result.caption,
+          author: `@${bestResult.username}`,
+          username: bestResult.username,
+          caption: bestResult.caption,
           totalSlides: slides.length,
-          zipFilename: `${fileBase}_${result.shortcode}_${slides.length}_photos.zip`,
+          zipFilename: `${fileBase}_${bestResult.shortcode}_${slides.length}_photos.zip`,
           thumbnail: slides[0].previewUrl,
           slides,
         },
