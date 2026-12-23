@@ -11,8 +11,36 @@ const IG_BROWSER_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const IG_MOBILE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Mobile/15E148 Safari/604.1';
+const IG_ANDROID_UA =
+  'Instagram 275.0.0.27.98 Android (33/13; 420dpi; 1080x2400; Google/google; Pixel 7; panther; panther; en_US; 458229237)';
+const IG_CRAWLER_UAS = [
+  'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+  'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)',
+  'Twitterbot/1.0',
+];
 const IG_APP_ID = '936619743392459';
+const IG_GRAPHQL_DOC_IDS = [
+  '8845758582119845',
+  '10015901848480474',
+  '9510064595728286',
+  '27029608833339970',
+  '7153676471419372',
+];
+const IG_QUERY_HASHES = [
+  'b3055c01b4b222b8a47dc12b090e4e64',
+  '2b0673e0dc4580674a88d426fe00ea90',
+];
+const IG_SHORTCODE_ALPHABET =
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const MAX_REDIRECTS = 5;
+
+interface DiagnosticState {
+  loginRequired: boolean;
+  rateLimited: boolean;
+  hasSessionCookies: boolean;
+  backendConfigured: boolean;
+  backendError?: string;
+}
 
 export interface StoryQualityOption {
   id: string;
@@ -188,6 +216,115 @@ function isSafeHttpsMediaUrl(raw: string): boolean {
   }
 }
 
+function isAllowedBackendMediaUrl(raw: string, backendBaseUrl?: string): boolean {
+  if (isSafeHttpsMediaUrl(raw)) return true;
+  if (!backendBaseUrl) return false;
+  try {
+    const candidate = new URL(raw);
+    const backend = new URL(backendBaseUrl);
+    return (
+      ['http:', 'https:'].includes(candidate.protocol) &&
+      !candidate.username &&
+      !candidate.password &&
+      candidate.origin === backend.origin
+    );
+  } catch {
+    return false;
+  }
+}
+
+function shortcodeToMediaId(shortcode: string): string | null {
+  try {
+    const clean = shortcode.slice(0, 11);
+    let id = BigInt(0);
+    for (let i = 0; i < clean.length; i++) {
+      const idx = IG_SHORTCODE_ALPHABET.indexOf(clean[i]);
+      if (idx === -1) return null;
+      id = id * BigInt(64) + BigInt(idx);
+    }
+    return id.toString();
+  } catch {
+    return null;
+  }
+}
+
+function unescapeJsonString(raw: string): string {
+  return raw
+    .replace(/\\u0026/g, '&')
+    .replace(/\\u003C/gi, '<')
+    .replace(/\\u003E/gi, '>')
+    .replace(/\\u002F/gi, '/')
+    .replace(/\\\//g, '/')
+    .replace(/\\"/g, '"')
+    .replace(/\\\\/g, '\\');
+}
+
+function extractBalancedJson(text: string, startIdx: number): string | null {
+  const openChar = text[startIdx];
+  if (openChar !== '{' && openChar !== '[') return null;
+  const closeChar = openChar === '{' ? '}' : ']';
+
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+
+  for (let i = startIdx; i < text.length; i++) {
+    const ch = text[i];
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+    } else if (ch === openChar || (openChar === '{' && ch === '[') || (openChar === '[' && ch === '{')) {
+      depth += 1;
+    } else if (ch === closeChar || (openChar === '{' && ch === ']') || (openChar === '[' && ch === '}')) {
+      depth -= 1;
+      if (depth === 0) return text.slice(startIdx, i + 1);
+    }
+  }
+  return null;
+}
+
+function extractJsonStringLiteral(text: string, openQuoteIdx: number): string | null {
+  if (text[openQuoteIdx] !== '"') return null;
+  let escaped = false;
+  for (let i = openQuoteIdx + 1; i < text.length; i++) {
+    const ch = text[i];
+    if (escaped) {
+      escaped = false;
+    } else if (ch === '\\') {
+      escaped = true;
+    } else if (ch === '"') {
+      return text.slice(openQuoteIdx, i + 1);
+    }
+  }
+  return null;
+}
+
+function isLoginWallUrl(urlStr: string): boolean {
+  return /\/accounts\/login/i.test(urlStr) || /\/challenge\//i.test(urlStr);
+}
+
+function responseLooksLikeLoginJson(json: unknown): boolean {
+  if (!json || typeof json !== 'object') return false;
+  const rec = json as Record<string, unknown>;
+  const msg = String(rec.message || '').toLowerCase();
+  const title = String(rec.error_title || '').toLowerCase();
+  return (
+    msg.includes('login_required') ||
+    msg.includes('checkpoint_required') ||
+    msg.includes('useragent mismatch') ||
+    title.includes('logged out')
+  );
+}
+
 function inferExtFromUrl(urlStr: string, fallback: 'mp4' | 'jpg'): string {
   try {
     const pathname = new URL(urlStr).pathname.toLowerCase();
@@ -293,7 +430,9 @@ async function fetchIgWithSafeRedirects(
   initialUrl: string,
   headers: Record<string, string>,
   signal: AbortSignal,
-  cookieJar?: CookieJar
+  cookieJar?: CookieJar,
+  method: 'GET' | 'POST' = 'GET',
+  body?: string
 ): Promise<{ res: Response; finalUrl: string }> {
   let currentUrl = assertSafeInstagramUrl(initialUrl).toString();
 
@@ -305,8 +444,9 @@ async function fetchIgWithSafeRedirects(
     }
 
     const res = await fetch(currentUrl, {
-      method: 'GET',
+      method: hop === 0 ? method : 'GET',
       headers: reqHeaders,
+      body: hop === 0 ? body : undefined,
       redirect: 'manual',
       signal,
       cache: 'no-store',
@@ -320,9 +460,12 @@ async function fetchIgWithSafeRedirects(
       const location = res.headers.get('location');
       await res.body?.cancel().catch(() => {});
       if (!location || hop === MAX_REDIRECTS) {
-        return { res, finalUrl: currentUrl };
+        return { res, finalUrl: location ? new URL(location, currentUrl).toString() : currentUrl };
       }
       const nextUrl = new URL(location, currentUrl).toString();
+      if (isLoginWallUrl(nextUrl)) {
+        return { res, finalUrl: nextUrl };
+      }
       currentUrl = assertSafeInstagramUrl(nextUrl).toString();
       continue;
     }
@@ -394,6 +537,18 @@ function extractRawItemsFromMediaNode(
         height: Number(img.height) || undefined,
         format: inferExtFromUrl(img.url, 'jpg').toUpperCase(),
       });
+    }
+  }
+  if (imageCandidates.length === 0 && Array.isArray(node.display_resources)) {
+    for (const r of node.display_resources as Array<Record<string, unknown>>) {
+      if (typeof r?.src === 'string' && isSafeHttpsMediaUrl(r.src)) {
+        imageCandidates.push({
+          url: r.src,
+          width: Number(r.config_width) || undefined,
+          height: Number(r.config_height) || undefined,
+          format: inferExtFromUrl(r.src, 'jpg').toUpperCase(),
+        });
+      }
     }
   }
   if (imageCandidates.length === 0 && typeof node.display_url === 'string' && isSafeHttpsMediaUrl(node.display_url)) {
@@ -486,12 +641,53 @@ function collectStoriesFromJson(
       }
     }
 
+    const edgeCaption = rec.edge_media_to_caption as { edges?: Array<{ node?: { text?: string } }> } | undefined;
+    const edgeCaptionText = edgeCaption?.edges?.[0]?.node?.text;
+    const effectiveFallbackUser =
+      typeof (rec.owner as Record<string, unknown> | undefined)?.username === 'string'
+        ? String((rec.owner as Record<string, unknown>).username)
+        : fallbackUsername;
+
+    const sidecar = rec.edge_sidecar_to_children as { edges?: Array<{ node?: Record<string, unknown> }> } | undefined;
+    if (Array.isArray(sidecar?.edges) && sidecar.edges.length > 0) {
+      for (const edge of sidecar.edges) {
+        if (edge?.node && typeof edge.node === 'object') {
+          const parsed = extractRawItemsFromMediaNode(edge.node, effectiveFallbackUser);
+          if (parsed) {
+            if (!parsed.caption && edgeCaptionText) {
+              parsed.caption = edgeCaptionText.replace(/\s+/g, ' ').trim().slice(0, 180);
+            }
+            pushItem(parsed);
+          }
+        }
+      }
+    }
+
+    if (Array.isArray(rec.carousel_media) && rec.carousel_media.length > 0) {
+      for (const rawItem of rec.carousel_media as unknown[]) {
+        if (rawItem && typeof rawItem === 'object') {
+          const parsed = extractRawItemsFromMediaNode(
+            rawItem as Record<string, unknown>,
+            effectiveFallbackUser
+          );
+          if (parsed) pushItem(parsed);
+        }
+      }
+    }
+
     if (
       Array.isArray(rec.video_versions) ||
+      typeof rec.video_url === 'string' ||
       Boolean(rec.image_versions2) ||
       typeof rec.display_url === 'string'
     ) {
-      pushItem(extractRawItemsFromMediaNode(rec, fallbackUsername));
+      const parsed = extractRawItemsFromMediaNode(rec, effectiveFallbackUser);
+      if (parsed) {
+        if (!parsed.caption && edgeCaptionText) {
+          parsed.caption = edgeCaptionText.replace(/\s+/g, ' ').trim().slice(0, 180);
+        }
+        pushItem(parsed);
+      }
     }
 
     for (const val of Object.values(rec)) {
@@ -689,30 +885,202 @@ async function resolveShareRedirect(
   }
 }
 
+function buildMobileApiHeaders(cookieJar: CookieJar, customUa?: string): Record<string, string> {
+  const csrf = cookieJar.get('csrftoken');
+  return {
+    'User-Agent': customUa || IG_ANDROID_UA,
+    Accept: '*/*',
+    'Accept-Language': 'en-US,en;q=0.9',
+    'X-IG-App-ID': IG_APP_ID,
+    'X-ASBD-ID': '129477',
+    ...(csrf ? { 'X-CSRFToken': csrf } : {}),
+  };
+}
+
+function parseStoriesFromHtml(
+  html: string,
+  fallbackUsername: string,
+  targetStoryId?: string
+): RawStoryItem[] {
+  const collected: RawStoryItem[] = [];
+  const seen = new Set<string>();
+  const addItems = (items: RawStoryItem[]) => {
+    for (const item of items) {
+      if (!seen.has(item.id)) {
+        seen.add(item.id);
+        collected.push(item);
+      }
+    }
+  };
+
+  // 1. Relay / SJS JSON script blocks
+  const scriptRegex = /<script[^>]+type=["']application\/json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = scriptRegex.exec(html)) !== null) {
+    const content = m[1]?.trim();
+    if (!content || content.length < 30) continue;
+    if (
+      !content.includes('video_versions') &&
+      !content.includes('video_url') &&
+      !content.includes('image_versions2') &&
+      !content.includes('reels_media') &&
+      !content.includes('carousel_media') &&
+      !content.includes('edge_sidecar_to_children') &&
+      !content.includes('display_url')
+    ) {
+      continue;
+    }
+    try {
+      const parsed = JSON.parse(content) as unknown;
+      addItems(collectStoriesFromJson(parsed, fallbackUsername, targetStoryId));
+    } catch {
+      // skip malformed script
+    }
+  }
+
+  // 2. Embed/captioned escaped contextJSON
+  const contextKeyRegex = /"contextJSON"\s*:\s*"/g;
+  let ctxMatch: RegExpExecArray | null;
+  while ((ctxMatch = contextKeyRegex.exec(html)) !== null) {
+    const quoteIdx = ctxMatch.index + ctxMatch[0].length - 1;
+    const strLiteral = extractJsonStringLiteral(html, quoteIdx);
+    if (!strLiteral) continue;
+    try {
+      const decodedStr = JSON.parse(strLiteral) as string;
+      const parsedCtx = JSON.parse(decodedStr) as unknown;
+      addItems(collectStoriesFromJson(parsedCtx, fallbackUsername, targetStoryId));
+    } catch {
+      // skip
+    }
+  }
+
+  // 3. gql_data / additionalDataLoaded / shortcode_media blocks
+  const blockRegexes = [
+    /"gql_data"\s*:\s*\{/g,
+    /window\.__additionalDataLoaded\s*\([^,]+,\s*\{/g,
+    /"(?:xdt_shortcode_media|shortcode_media)"\s*:\s*\{/g,
+  ];
+  for (const regex of blockRegexes) {
+    let blkMatch: RegExpExecArray | null;
+    while ((blkMatch = regex.exec(html)) !== null) {
+      const braceIdx = blkMatch.index + blkMatch[0].length - 1;
+      const objStr = extractBalancedJson(html, braceIdx);
+      if (!objStr) continue;
+      try {
+        const parsedObj = JSON.parse(objStr) as unknown;
+        addItems(collectStoriesFromJson(parsedObj, fallbackUsername, targetStoryId));
+      } catch {
+        // skip
+      }
+    }
+  }
+
+  if (collected.length > 0) return collected;
+
+  // 4. Direct video_url / display_url / OpenGraph fallback
+  const videoUrlMatch = html.match(/"video_url"\s*:\s*"([^"]+)"/);
+  const ogVideo =
+    html.match(/<meta[^>]+property=["']og:video:secure_url["'][^>]+content=["']([^"']+)["']/i)?.[1] ||
+    html.match(/<meta[^>]+property=["']og:video["'][^>]+content=["']([^"']+)["']/i)?.[1] ||
+    html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:video(?::secure_url)?["']/i)?.[1];
+  const ogImage =
+    html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)?.[1] ||
+    html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i)?.[1];
+  const displayUrlMatch = html.match(/"display_url"\s*:\s*"([^"]+)"/);
+
+  const vUrl = videoUrlMatch?.[1]
+    ? decodeHtmlEntities(unescapeJsonString(videoUrlMatch[1]))
+    : ogVideo
+    ? decodeHtmlEntities(ogVideo)
+    : '';
+  const iUrl = ogImage
+    ? decodeHtmlEntities(ogImage)
+    : displayUrlMatch?.[1]
+    ? decodeHtmlEntities(unescapeJsonString(displayUrlMatch[1]))
+    : '';
+
+  const hasValidVideo = Boolean(vUrl && isSafeHttpsMediaUrl(vUrl));
+  const hasValidImage = Boolean(iUrl && isSafeHttpsMediaUrl(iUrl));
+  if (hasValidVideo || hasValidImage) {
+    const userMatch = html.match(/class="UsernameText"[^>]*>([^<]+)</i);
+    const username = userMatch
+      ? decodeHtmlEntities(userMatch[1]).trim()
+      : fallbackUsername || 'instagram';
+    return [
+      {
+        id: targetStoryId || `story_${Date.now()}`,
+        type: hasValidVideo ? 'video' : 'image',
+        username,
+        caption: '',
+        videoCandidates: hasValidVideo
+          ? [{ url: vUrl, format: inferExtFromUrl(vUrl, 'mp4').toUpperCase() }]
+          : [],
+        imageCandidates: hasValidImage
+          ? [{ url: iUrl, format: inferExtFromUrl(iUrl, 'jpg').toUpperCase() }]
+          : [],
+      },
+    ];
+  }
+
+  return [];
+}
+
 async function fetchUserIdByUsername(
   username: string,
   cookieJar: CookieJar,
-  signal: AbortSignal
+  signal: AbortSignal,
+  diag: DiagnosticState,
+  customUa?: string
 ): Promise<string | null> {
-  try {
-    const { res } = await fetchIgWithSafeRedirects(
-      `https://www.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(username)}`,
-      buildApiHeaders(cookieJar, `https://www.instagram.com/${encodeURIComponent(username)}/`),
-      signal,
-      cookieJar
-    );
-    if (!res.ok) {
-      await res.body?.cancel().catch(() => {});
-      return null;
+  const attempts = [
+    {
+      url: `https://www.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(username)}`,
+      headers: buildApiHeaders(cookieJar, `https://www.instagram.com/${encodeURIComponent(username)}/`),
+    },
+    {
+      url: `https://i.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(username)}`,
+      headers: buildMobileApiHeaders(cookieJar, customUa),
+    },
+  ];
+
+  for (const attempt of attempts) {
+    try {
+      const { res, finalUrl } = await fetchIgWithSafeRedirects(
+        attempt.url,
+        attempt.headers,
+        signal,
+        cookieJar
+      );
+      if (isLoginWallUrl(finalUrl) || res.status === 401 || res.status === 403) {
+        diag.loginRequired = true;
+        await res.body?.cancel().catch(() => {});
+        continue;
+      }
+      if (res.status === 429) {
+        diag.rateLimited = true;
+        await res.body?.cancel().catch(() => {});
+        continue;
+      }
+      const ct = (res.headers.get('content-type') || '').toLowerCase();
+      if (!res.ok || !ct.includes('json')) {
+        if (res.ok && !ct.includes('json')) diag.loginRequired = true;
+        await res.body?.cancel().catch(() => {});
+        continue;
+      }
+      const json = (await res.json().catch(() => null)) as {
+        data?: { user?: { id?: string } };
+      } | null;
+      if (responseLooksLikeLoginJson(json)) {
+        diag.loginRequired = true;
+        continue;
+      }
+      const id = json?.data?.user?.id;
+      if (typeof id === 'string' && /^\d+$/.test(id)) return id;
+    } catch {
+      // try next host
     }
-    const json = (await res.json().catch(() => null)) as {
-      data?: { user?: { id?: string } };
-    } | null;
-    const id = json?.data?.user?.id;
-    return typeof id === 'string' && /^\d+$/.test(id) ? id : null;
-  } catch {
-    return null;
   }
+  return null;
 }
 
 async function tryReelsMediaEndpoint(
@@ -721,26 +1089,71 @@ async function tryReelsMediaEndpoint(
   referer: string,
   cookieJar: CookieJar,
   signal: AbortSignal,
-  targetStoryId?: string
+  diag: DiagnosticState,
+  targetStoryId?: string,
+  customUa?: string
 ): Promise<RawStoryItem[]> {
-  try {
-    const endpoint = `https://www.instagram.com/api/v1/feed/reels_media/?reel_ids=${encodeURIComponent(reelId)}`;
-    const { res } = await fetchIgWithSafeRedirects(
-      endpoint,
-      buildApiHeaders(cookieJar, referer),
-      signal,
-      cookieJar
+  const attempts: Array<{ url: string; headers: Record<string, string> }> = [
+    {
+      url: `https://www.instagram.com/api/v1/feed/reels_media/?reel_ids=${encodeURIComponent(reelId)}`,
+      headers: buildApiHeaders(cookieJar, referer),
+    },
+    {
+      url: `https://i.instagram.com/api/v1/feed/reels_media/?reel_ids=${encodeURIComponent(reelId)}`,
+      headers: buildMobileApiHeaders(cookieJar, customUa),
+    },
+  ];
+
+  if (/^\d+$/.test(reelId)) {
+    attempts.push(
+      {
+        url: `https://i.instagram.com/api/v1/feed/user/${encodeURIComponent(reelId)}/reel_media/`,
+        headers: buildMobileApiHeaders(cookieJar, customUa),
+      },
+      {
+        url: `https://i.instagram.com/api/v1/feed/user/${encodeURIComponent(reelId)}/story/`,
+        headers: buildMobileApiHeaders(cookieJar, customUa),
+      }
     );
-    if (!res.ok) {
-      await res.body?.cancel().catch(() => {});
-      return [];
-    }
-    const json = (await res.json().catch(() => null)) as unknown;
-    if (!json) return [];
-    return collectStoriesFromJson(json, fallbackUsername, targetStoryId);
-  } catch {
-    return [];
   }
+
+  for (const attempt of attempts) {
+    try {
+      const { res, finalUrl } = await fetchIgWithSafeRedirects(
+        attempt.url,
+        attempt.headers,
+        signal,
+        cookieJar
+      );
+      if (isLoginWallUrl(finalUrl) || res.status === 401 || res.status === 403) {
+        diag.loginRequired = true;
+        await res.body?.cancel().catch(() => {});
+        continue;
+      }
+      if (res.status === 429) {
+        diag.rateLimited = true;
+        await res.body?.cancel().catch(() => {});
+        continue;
+      }
+      const ct = (res.headers.get('content-type') || '').toLowerCase();
+      if (!res.ok || !ct.includes('json')) {
+        if (res.ok && !ct.includes('json')) diag.loginRequired = true;
+        await res.body?.cancel().catch(() => {});
+        continue;
+      }
+      const json = (await res.json().catch(() => null)) as unknown;
+      if (!json) continue;
+      if (responseLooksLikeLoginJson(json)) {
+        diag.loginRequired = true;
+        continue;
+      }
+      const items = collectStoriesFromJson(json, fallbackUsername, targetStoryId);
+      if (items.length > 0) return items;
+    } catch {
+      // try next endpoint
+    }
+  }
+  return [];
 }
 
 async function tryStoryMediaInfo(
@@ -748,25 +1161,58 @@ async function tryStoryMediaInfo(
   fallbackUsername: string,
   referer: string,
   cookieJar: CookieJar,
-  signal: AbortSignal
+  signal: AbortSignal,
+  diag: DiagnosticState,
+  customUa?: string
 ): Promise<RawStoryItem[]> {
-  try {
-    const { res } = await fetchIgWithSafeRedirects(
-      `https://www.instagram.com/api/v1/media/${encodeURIComponent(storyId)}/info/`,
-      buildApiHeaders(cookieJar, referer),
-      signal,
-      cookieJar
-    );
-    if (!res.ok) {
-      await res.body?.cancel().catch(() => {});
-      return [];
+  const attempts = [
+    {
+      url: `https://www.instagram.com/api/v1/media/${encodeURIComponent(storyId)}/info/`,
+      headers: buildApiHeaders(cookieJar, referer),
+    },
+    {
+      url: `https://i.instagram.com/api/v1/media/${encodeURIComponent(storyId)}/info/`,
+      headers: buildMobileApiHeaders(cookieJar, customUa),
+    },
+  ];
+
+  for (const attempt of attempts) {
+    try {
+      const { res, finalUrl } = await fetchIgWithSafeRedirects(
+        attempt.url,
+        attempt.headers,
+        signal,
+        cookieJar
+      );
+      if (isLoginWallUrl(finalUrl) || res.status === 401 || res.status === 403) {
+        diag.loginRequired = true;
+        await res.body?.cancel().catch(() => {});
+        continue;
+      }
+      if (res.status === 429) {
+        diag.rateLimited = true;
+        await res.body?.cancel().catch(() => {});
+        continue;
+      }
+      const ct = (res.headers.get('content-type') || '').toLowerCase();
+      if (!res.ok || !ct.includes('json')) {
+        if (res.ok && !ct.includes('json')) diag.loginRequired = true;
+        await res.body?.cancel().catch(() => {});
+        continue;
+      }
+      const json = (await res.json().catch(() => null)) as unknown;
+      if (!json) continue;
+      if (responseLooksLikeLoginJson(json)) {
+        diag.loginRequired = true;
+        continue;
+      }
+      const items = collectStoriesFromJson(json, fallbackUsername, storyId);
+      if (items.length > 0) return items;
+    } catch {
+      // try next
     }
-    const json = (await res.json().catch(() => null)) as unknown;
-    if (!json) return [];
-    return collectStoriesFromJson(json, fallbackUsername, storyId);
-  } catch {
-    return [];
   }
+  return [];
 }
 
 async function tryHtmlRelayExtraction(
@@ -774,10 +1220,11 @@ async function tryHtmlRelayExtraction(
   fallbackUsername: string,
   cookieJar: CookieJar,
   signal: AbortSignal,
+  diag: DiagnosticState,
   targetStoryId?: string
 ): Promise<RawStoryItem[]> {
   try {
-    const { res } = await fetchIgWithSafeRedirects(
+    const { res, finalUrl } = await fetchIgWithSafeRedirects(
       targetUrl,
       {
         'User-Agent': IG_BROWSER_UA,
@@ -788,77 +1235,228 @@ async function tryHtmlRelayExtraction(
       signal,
       cookieJar
     );
+    if (isLoginWallUrl(finalUrl) || res.status === 401 || res.status === 403) {
+      diag.loginRequired = true;
+      await res.body?.cancel().catch(() => {});
+      return [];
+    }
+    if (res.status === 429) {
+      diag.rateLimited = true;
+      await res.body?.cancel().catch(() => {});
+      return [];
+    }
     if (!res.ok) {
       await res.body?.cancel().catch(() => {});
       return [];
     }
     const html = await res.text();
-    const collected: RawStoryItem[] = [];
-    const seen = new Set<string>();
-    const scriptRegex = /<script[^>]+type=["']application\/json["'][^>]*>([\s\S]*?)<\/script>/gi;
-    let m: RegExpExecArray | null;
-    while ((m = scriptRegex.exec(html)) !== null) {
-      const content = m[1]?.trim();
-      if (!content || content.length < 40) continue;
-      if (
-        !content.includes('video_versions') &&
-        !content.includes('image_versions2') &&
-        !content.includes('reels_media') &&
-        !content.includes('display_url')
-      ) {
-        continue;
-      }
-      try {
-        const parsed = JSON.parse(content) as unknown;
-        const items = collectStoriesFromJson(parsed, fallbackUsername, targetStoryId);
-        for (const item of items) {
-          if (!seen.has(item.id)) {
-            seen.add(item.id);
-            collected.push(item);
-          }
-        }
-      } catch {
-        // skip malformed script
-      }
+    const items = parseStoriesFromHtml(html, fallbackUsername, targetStoryId);
+    if (items.length === 0 && /login_required|accounts\/login/i.test(html)) {
+      diag.loginRequired = true;
     }
-
-    if (collected.length > 0) return collected;
-
-    // OpenGraph fallback if present
-    const ogVideo =
-      html.match(/<meta[^>]+property=["']og:video["'][^>]+content=["']([^"']+)["']/i)?.[1] ||
-      html.match(/<meta[^>]+property=["']og:video:secure_url["'][^>]+content=["']([^"']+)["']/i)?.[1];
-    const ogImage =
-      html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)?.[1];
-
-    const vUrl = ogVideo ? decodeHtmlEntities(ogVideo) : '';
-    const iUrl = ogImage ? decodeHtmlEntities(ogImage) : '';
-    if (
-      (vUrl && isSafeHttpsMediaUrl(vUrl)) ||
-      (iUrl && isSafeHttpsMediaUrl(iUrl))
-    ) {
-      return [
-        {
-          id: targetStoryId || `story_${Date.now()}`,
-          type: vUrl && isSafeHttpsMediaUrl(vUrl) ? 'video' : 'image',
-          username: fallbackUsername || 'instagram',
-          caption: '',
-          videoCandidates:
-            vUrl && isSafeHttpsMediaUrl(vUrl)
-              ? [{ url: vUrl, format: inferExtFromUrl(vUrl, 'mp4').toUpperCase() }]
-              : [],
-          imageCandidates:
-            iUrl && isSafeHttpsMediaUrl(iUrl)
-              ? [{ url: iUrl, format: inferExtFromUrl(iUrl, 'jpg').toUpperCase() }]
-              : [],
-        },
-      ];
-    }
-
-    return [];
+    return items;
   } catch {
     return [];
   }
+}
+
+async function tryPostOrReelExtraction(
+  shortcode: string,
+  cookieJar: CookieJar,
+  signal: AbortSignal,
+  diag: DiagnosticState,
+  customUa?: string
+): Promise<RawStoryItem[]> {
+  // 1. Embed pages (often work publicly without login cookies)
+  const embedUrls = [
+    `https://www.instagram.com/p/${shortcode}/embed/captioned/`,
+    `https://www.instagram.com/p/${shortcode}/embed/`,
+  ];
+  for (const url of embedUrls) {
+    try {
+      const { res, finalUrl } = await fetchIgWithSafeRedirects(
+        url,
+        {
+          'User-Agent': IG_BROWSER_UA,
+          Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.9',
+          Referer: 'https://www.instagram.com/',
+          'Sec-Fetch-Dest': 'iframe',
+          'Sec-Fetch-Mode': 'navigate',
+          'Sec-Fetch-Site': 'cross-site',
+        },
+        signal,
+        cookieJar
+      );
+      if (isLoginWallUrl(finalUrl)) {
+        diag.loginRequired = true;
+        await res.body?.cancel().catch(() => {});
+        continue;
+      }
+      if (res.status === 429) {
+        diag.rateLimited = true;
+        await res.body?.cancel().catch(() => {});
+        continue;
+      }
+      if (!res.ok) {
+        await res.body?.cancel().catch(() => {});
+        continue;
+      }
+      const html = await res.text();
+      const items = parseStoriesFromHtml(html, 'instagram');
+      if (items.some((i) => i.type === 'video' && i.videoCandidates.length > 0) || items.length > 0) {
+        return items;
+      }
+    } catch {
+      // try next
+    }
+  }
+
+  // 2. GraphQL doc_id POST
+  const gqlHeaders = buildApiHeaders(cookieJar, `https://www.instagram.com/p/${shortcode}/`);
+  for (const docId of IG_GRAPHQL_DOC_IDS) {
+    try {
+      const formBody = new URLSearchParams({
+        variables: JSON.stringify({
+          shortcode,
+          fetch_tagged_user_count: null,
+          hoisted_comment_id: null,
+          hoisted_reply_id: null,
+        }),
+        doc_id: docId,
+      }).toString();
+
+      const { res, finalUrl } = await fetchIgWithSafeRedirects(
+        'https://www.instagram.com/graphql/query',
+        {
+          ...gqlHeaders,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        signal,
+        cookieJar,
+        'POST',
+        formBody
+      );
+      if (isLoginWallUrl(finalUrl) || res.status === 401 || res.status === 403) {
+        diag.loginRequired = true;
+        await res.body?.cancel().catch(() => {});
+        continue;
+      }
+      if (res.status === 429) {
+        diag.rateLimited = true;
+        await res.body?.cancel().catch(() => {});
+        continue;
+      }
+      const ct = (res.headers.get('content-type') || '').toLowerCase();
+      if (!res.ok || !ct.includes('json')) {
+        await res.body?.cancel().catch(() => {});
+        continue;
+      }
+      const json = (await res.json().catch(() => null)) as unknown;
+      if (!json) continue;
+      if (responseLooksLikeLoginJson(json)) {
+        diag.loginRequired = true;
+        continue;
+      }
+      const items = collectStoriesFromJson(json, 'instagram');
+      if (items.length > 0) return items;
+    } catch {
+      // try next doc_id
+    }
+  }
+
+  // 3. Legacy GraphQL query_hash GET
+  for (const queryHash of IG_QUERY_HASHES) {
+    try {
+      const endpoint = `https://www.instagram.com/graphql/query/?query_hash=${queryHash}&variables=${encodeURIComponent(
+        JSON.stringify({
+          shortcode,
+          child_comment_count: 0,
+          fetch_comment_count: 0,
+          parent_comment_count: 0,
+          has_threaded_comments: false,
+        })
+      )}`;
+      const { res } = await fetchIgWithSafeRedirects(endpoint, gqlHeaders, signal, cookieJar);
+      const ct = (res.headers.get('content-type') || '').toLowerCase();
+      if (!res.ok || !ct.includes('json')) {
+        await res.body?.cancel().catch(() => {});
+        continue;
+      }
+      const json = (await res.json().catch(() => null)) as unknown;
+      if (!json) continue;
+      const items = collectStoriesFromJson(json, 'instagram');
+      if (items.length > 0) return items;
+    } catch {
+      // try next
+    }
+  }
+
+  // 4. v1 media/{mediaId}/info/
+  const mediaId = shortcodeToMediaId(shortcode);
+  if (mediaId) {
+    const items = await tryStoryMediaInfo(
+      mediaId,
+      'instagram',
+      `https://www.instagram.com/p/${shortcode}/`,
+      cookieJar,
+      signal,
+      diag,
+      customUa
+    );
+    if (items.length > 0) return items;
+  }
+
+  // 5. ?__a=1&__d=dis JSON fallback
+  try {
+    const { res } = await fetchIgWithSafeRedirects(
+      `https://www.instagram.com/p/${shortcode}/?__a=1&__d=dis`,
+      {
+        ...gqlHeaders,
+        Accept: 'application/json',
+      },
+      signal,
+      cookieJar
+    );
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    if (res.ok && ct.includes('json')) {
+      const json = (await res.json().catch(() => null)) as unknown;
+      if (json && !responseLooksLikeLoginJson(json)) {
+        const items = collectStoriesFromJson(json, 'instagram');
+        if (items.length > 0) return items;
+      }
+    } else {
+      await res.body?.cancel().catch(() => {});
+    }
+  } catch {
+    // ignore
+  }
+
+  // 6. Crawler OpenGraph fallback
+  for (const ua of IG_CRAWLER_UAS) {
+    try {
+      const { res, finalUrl } = await fetchIgWithSafeRedirects(
+        `https://www.instagram.com/p/${shortcode}/`,
+        {
+          'User-Agent': ua,
+          Accept: 'text/html,application/xhtml+xml,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.9',
+        },
+        signal
+      );
+      if (isLoginWallUrl(finalUrl) || !res.ok) {
+        await res.body?.cancel().catch(() => {});
+        continue;
+      }
+      const html = await res.text();
+      const items = parseStoriesFromHtml(html, 'instagram');
+      if (items.length > 0) return items;
+    } catch {
+      // try next crawler UA
+    }
+  }
+
+  return [];
 }
 
 async function tryBackendFallback(
@@ -867,10 +1465,15 @@ async function tryBackendFallback(
   cookies: string,
   proxyUrl: string,
   userAgent: string,
-  signal: AbortSignal
+  signal: AbortSignal,
+  diag: DiagnosticState
 ): Promise<RawStoryItem[]> {
   const backendBaseUrl = getYtdlpBackendUrl();
-  if (!backendBaseUrl) return [];
+  if (!backendBaseUrl) {
+    diag.backendConfigured = false;
+    return [];
+  }
+  diag.backendConfigured = true;
 
   try {
     const apiSecret = process.env.YTDLP_API_SECRET?.trim() || '';
@@ -891,7 +1494,21 @@ async function tryBackendFallback(
       cache: 'no-store',
     });
 
-    if (!res.ok) return [];
+    if (!res.ok) {
+      const errJson = (await res.json().catch(() => null)) as { detail?: string; error?: string } | null;
+      const safeDetail = String(errJson?.detail || errJson?.error || `HTTP ${res.status}`)
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 180);
+      diag.backendError = safeDetail;
+      if (/login|private|cookie|sign in/i.test(safeDetail)) {
+        diag.loginRequired = true;
+      } else if (/429|rate/i.test(safeDetail)) {
+        diag.rateLimited = true;
+      }
+      return [];
+    }
+
     const payload = (await res.json().catch(() => null)) as {
       success?: boolean;
       data?: {
@@ -900,6 +1517,7 @@ async function tryBackendFallback(
         title?: string;
         thumbnail?: string;
         duration?: string | number;
+        slides?: Array<{ imageUrl?: string; url?: string; width?: number; height?: number; type?: string }>;
         qualityList?: Array<{
           id?: string;
           label?: string;
@@ -930,7 +1548,7 @@ async function tryBackendFallback(
     const videoCandidates: RawCandidate[] = [];
     const imageCandidates: RawCandidate[] = [];
 
-    if (d.thumbnail && isSafeHttpsMediaUrl(d.thumbnail)) {
+    if (d.thumbnail && isAllowedBackendMediaUrl(d.thumbnail, backendBaseUrl)) {
       imageCandidates.push({
         url: d.thumbnail,
         format: inferExtFromUrl(d.thumbnail, 'jpg').toUpperCase(),
@@ -941,7 +1559,7 @@ async function tryBackendFallback(
       for (const q of d.qualityList) {
         const candidateUrl = resolveUrl(q.downloadUrl || q.url);
         const fmt = (q.format || '').toUpperCase();
-        if (!candidateUrl || !isSafeHttpsMediaUrl(candidateUrl)) continue;
+        if (!candidateUrl || !isAllowedBackendMediaUrl(candidateUrl, backendBaseUrl)) continue;
         if (['M4A', 'MP3', 'AAC', 'OPUS', 'OGG', 'WAV'].includes(fmt)) continue;
         if (['JPG', 'JPEG', 'PNG', 'WEBP', 'AVIF'].includes(fmt)) {
           imageCandidates.push({
@@ -968,13 +1586,26 @@ async function tryBackendFallback(
     } else {
       for (const entry of [d.qualities?.hd, d.qualities?.sd]) {
         const candidateUrl = resolveUrl(entry?.downloadUrl || entry?.url);
-        if (candidateUrl && isSafeHttpsMediaUrl(candidateUrl)) {
+        if (candidateUrl && isAllowedBackendMediaUrl(candidateUrl, backendBaseUrl)) {
           videoCandidates.push({
             url: candidateUrl,
             fileSize: entry?.size,
             format: (entry?.format || 'MP4').toUpperCase(),
           });
         }
+      }
+    }
+
+    if (videoCandidates.length === 0 && imageCandidates.length === 0 && Array.isArray(d.slides)) {
+      for (const slide of d.slides) {
+        const slideUrl = resolveUrl(slide.imageUrl || slide.url);
+        if (!slideUrl || !isAllowedBackendMediaUrl(slideUrl, backendBaseUrl)) continue;
+        imageCandidates.push({
+          url: slideUrl,
+          width: slide.width,
+          height: slide.height,
+          format: inferExtFromUrl(slideUrl, 'jpg').toUpperCase(),
+        });
       }
     }
 
@@ -990,7 +1621,8 @@ async function tryBackendFallback(
         imageCandidates,
       },
     ];
-  } catch {
+  } catch (err: unknown) {
+    diag.backendError = err instanceof Error ? err.message.slice(0, 140) : 'Backend request failed';
     return [];
   }
 }
@@ -1088,42 +1720,71 @@ export async function POST(req: NextRequest) {
       }
 
       const fallbackUsername = target.username || 'instagram';
+      const diag: DiagnosticState = {
+        loginRequired: false,
+        rateLimited: false,
+        hasSessionCookies: Boolean(cookieJar.get('sessionid')),
+        backendConfigured: Boolean(getYtdlpBackendUrl()),
+      };
       let rawStories: RawStoryItem[] = [];
 
-      // 1. Prime anonymous cookies from target HTML and check for Relay story JSON
+      // 1. Prime anonymous cookies from target HTML and check for Relay/embed JSON
       rawStories = await tryHtmlRelayExtraction(
         parsedUrl.toString(),
         fallbackUsername,
         cookieJar,
         controller.signal,
+        diag,
         target.storyId
       );
 
-      // 2. Specific story ID via v1 media info API
+      // 2. If user pasted a Reel / Post / Video link (/p/, /reel/, /reels/, /tv/), run full embed + GraphQL extraction
+      if (rawStories.length === 0 && target.kind === 'post' && target.shortcode) {
+        rawStories = await tryPostOrReelExtraction(
+          target.shortcode,
+          cookieJar,
+          controller.signal,
+          diag,
+          userAgent
+        );
+      }
+
+      // 3. Specific story ID via v1 media info API (www + i.instagram.com)
       if (rawStories.length === 0 && target.storyId) {
         rawStories = await tryStoryMediaInfo(
           target.storyId,
           fallbackUsername,
           parsedUrl.toString(),
           cookieJar,
-          controller.signal
+          controller.signal,
+          diag,
+          userAgent
         );
       }
 
-      // 3. Highlight reel via v1 feed/reels_media
+      // 4. Highlight reel via v1 feed/reels_media (www + i.instagram.com)
       if (rawStories.length === 0 && target.highlightId) {
         rawStories = await tryReelsMediaEndpoint(
           `highlight:${target.highlightId}`,
           fallbackUsername,
           parsedUrl.toString(),
           cookieJar,
-          controller.signal
+          controller.signal,
+          diag,
+          undefined,
+          userAgent
         );
       }
 
-      // 4. User stories via web_profile_info -> feed/reels_media
+      // 5. User stories via web_profile_info -> feed/reels_media & user/{id}/story
       if (rawStories.length === 0 && target.username) {
-        const userId = await fetchUserIdByUsername(target.username, cookieJar, controller.signal);
+        const userId = await fetchUserIdByUsername(
+          target.username,
+          cookieJar,
+          controller.signal,
+          diag,
+          userAgent
+        );
         if (userId) {
           rawStories = await tryReelsMediaEndpoint(
             userId,
@@ -1131,12 +1792,14 @@ export async function POST(req: NextRequest) {
             parsedUrl.toString(),
             cookieJar,
             controller.signal,
-            target.storyId
+            diag,
+            target.storyId,
+            userAgent
           );
         }
       }
 
-      // 5. Optional VPS backend fallback (yt-dlp with CMS cookies/proxy)
+      // 6. Optional VPS backend fallback (yt-dlp with CMS cookies/proxy/UA)
       if (rawStories.length === 0) {
         rawStories = await tryBackendFallback(
           parsedUrl.toString(),
@@ -1144,24 +1807,50 @@ export async function POST(req: NextRequest) {
           rawCookies,
           proxyUrl,
           userAgent,
-          controller.signal
+          controller.signal,
+          diag
         );
       }
 
       clearTimeout(timeout);
 
       if (rawStories.length === 0) {
-        const failMsg =
+        const isLiveStoryTarget =
+          target.kind === 'story' || target.kind === 'highlight' || target.kind === 'user_stories';
+
+        let failMsg =
           'Could not extract this Instagram Story. Make sure the account is public, the story has not expired, and the link is valid.';
+        let errorCode = 'IG_STORY_EXTRACT_FAILED';
+        let status = 422;
+
+        if (isLiveStoryTarget && diag.loginRequired && !diag.hasSessionCookies) {
+          failMsg =
+            'Instagram requires a logged-in session to load live Stories (even for public accounts). Add Instagram session cookies in Admin → Downloader settings, or paste a public Reel/Post link (/reel/ or /p/).';
+          errorCode = 'IG_STORY_LOGIN_REQUIRED';
+        } else if (isLiveStoryTarget && diag.loginRequired && diag.hasSessionCookies) {
+          failMsg =
+            'Instagram rejected the configured session cookies (expired or verification needed). Please refresh the Instagram cookies in Admin → Downloader settings.';
+          errorCode = 'IG_STORY_COOKIES_EXPIRED';
+        } else if (diag.rateLimited) {
+          failMsg =
+            'Instagram temporarily rate-limited requests from this server. Please wait a minute and try again.';
+          errorCode = 'IG_RATE_LIMITED';
+          status = 429;
+        } else if (diag.loginRequired) {
+          failMsg =
+            'Instagram blocked anonymous access to this link. Try again after adding Instagram session cookies in Admin → Downloader settings.';
+          errorCode = 'IG_LOGIN_REQUIRED';
+        }
+
         await recordDownloadEvent({
           platform: 'instagram',
           videoUrl: cleanUrl,
           status: 'FAILED',
-          errorMessage: failMsg,
-          errorCode: 'IG_STORY_EXTRACT_FAILED',
+          errorMessage: diag.backendError ? `${failMsg} [${diag.backendError}]` : failMsg,
+          errorCode,
           locale,
         });
-        return NextResponse.json({ success: false, error: failMsg }, { status: 422 });
+        return NextResponse.json({ success: false, error: failMsg, errorCode }, { status });
       }
 
       const stories: ExtractedStoryItem[] = rawStories

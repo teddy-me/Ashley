@@ -14,7 +14,6 @@ import {
   Image as ImageIcon,
   Music,
   Loader2,
-  SlidersHorizontal,
 } from 'lucide-react';
 import { SkeletonLoader } from './SkeletonLoader';
 import { extractAudioInBrowser } from '@/lib/client-ffmpeg';
@@ -62,8 +61,6 @@ export interface InstagramStoryResult {
   stories: InstagramStoryItem[];
 }
 
-type PreferredQuality = 'auto' | '1080p' | '720p' | 'sd';
-
 interface InstagramStoryFetcherProps {
   locale?: Locale;
   cmsContent?: CmsPageContentRecord;
@@ -84,41 +81,31 @@ function triggerBrowserDownload(href: string, filename: string): void {
   setTimeout(() => a.remove(), 1500);
 }
 
-function pickInitialQualityId(
-  options: StoryQualityOption[],
-  preferred: PreferredQuality
-): string {
+function pickInitialQualityId(options: StoryQualityOption[]): string {
   if (options.length === 0) return '';
-  if (preferred === '1080p') {
-    const match = options.find((o) => o.qualityKey === '1080p' || o.qualityKey === 'original');
-    if (match) return match.id;
-  } else if (preferred === '720p') {
-    const match = options.find((o) => o.qualityKey === '720p' || o.qualityKey === 'hd');
-    if (match) return match.id;
-  } else if (preferred === 'sd') {
-    const sdOptions = options.filter((o) => o.kind !== 'audio');
-    const match =
-      sdOptions.find((o) => ['540p', '480p', '360p', 'sd', 'medium', 'compact'].includes(o.qualityKey)) ||
-      sdOptions[sdOptions.length - 1];
-    if (match) return match.id;
-  }
   return options.find((o) => o.isDefault)?.id || options[0].id;
 }
 
-function localizeStoryError(raw: string, isBn: boolean): string {
+function localizeStoryError(raw: string, isBn: boolean, errorCode?: string): string {
   if (!isBn) return raw;
   const lower = raw.toLowerCase();
-  if (lower.includes('private') || lower.includes('login')) {
-    return 'এই স্টোরিটি প্রাইভেট বা লগইন-সীমাবদ্ধ। শুধুমাত্র পাবলিক ইনস্টাগ্রাম স্টোরির লিংক ব্যবহার করুন।';
+  if (errorCode === 'IG_STORY_LOGIN_REQUIRED' || (lower.includes('logged-in session') && lower.includes('stories'))) {
+    return 'পাবলিক অ্যাকাউন্ট হলেও লাইভ ইনস্টাগ্রাম স্টোরি লোড করতে ইনস্টাগ্রাম লগইন কুকি (session cookies) প্রয়োজন। Admin → Downloader settings থেকে Instagram cookies যোগ করে আবার চেষ্টা করুন, অথবা পাবলিক Reel/Post লিংক (/reel/ বা /p/) দিন।';
+  }
+  if (errorCode === 'IG_STORY_COOKIES_EXPIRED' || lower.includes('rejected the configured session cookies')) {
+    return 'সেট করা ইনস্টাগ্রাম সেশন কুকি মেয়াদোত্তীর্ণ হয়েছে বা ভেরিফিকেশন চাইছে। অনুগ্রহ করে Admin → Downloader settings-এ নতুন কুকি আপডেট করুন।';
+  }
+  if (errorCode === 'IG_RATE_LIMITED' || lower.includes('rate') || lower.includes('too many') || lower.includes('429')) {
+    return 'ইনস্টাগ্রাম সাময়িকভাবে অতিরিক্ত অনুরোধ সীমিত করেছে। অনুগ্রহ করে এক মিনিট পর আবার চেষ্টা করুন।';
+  }
+  if (lower.includes('private') || lower.includes('login') || lower.includes('anonymous')) {
+    return 'এই লিংকটি প্রাইভেট বা ইনস্টাগ্রাম লগইন ছাড়া অ্যাক্সেস ব্লক করেছে। Admin → Downloader settings-এ Instagram cookies যোগ করুন অথবা পাবলিক পোস্ট/রিল লিংক ব্যবহার করুন।';
   }
   if (lower.includes('expired')) {
     return 'এই স্টোরিটির মেয়াদ শেষ হয়ে গেছে। স্টোরিটি হাইলাইটে থাকলে হাইলাইট লিংক পেস্ট করুন।';
   }
   if (lower.includes('valid') || lower.includes('recognize')) {
-    return 'অনুগ্রহ করে একটি সঠিক ইনস্টাগ্রাম স্টোরি বা হাইলাইট লিংক পেস্ট করুন (instagram.com/stories/...)।';
-  }
-  if (lower.includes('rate') || lower.includes('too many') || lower.includes('429')) {
-    return 'অতিরিক্ত অনুরোধের কারণে সাময়িক বিলম্ব হচ্ছে। কয়েক সেকেন্ড পর আবার চেষ্টা করুন।';
+    return 'অনুগ্রহ করে একটি সঠিক ইনস্টাগ্রাম স্টোরি, হাইলাইট বা রিল লিংক পেস্ট করুন (instagram.com/stories/... বা /reel/...)।';
   }
   if (lower.includes('timed out') || lower.includes('timeout')) {
     return 'স্টোরি লোড হতে সময় বেশি লেগেছে। অনুগ্রহ করে আবার চেষ্টা করুন।';
@@ -143,7 +130,6 @@ export const InstagramStoryFetcher: React.FC<InstagramStoryFetcherProps> = ({
     : baseConfig;
 
   const [url, setUrl] = useState('');
-  const [preferredQuality, setPreferredQuality] = useState<PreferredQuality>('auto');
   const [state, setState] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
   const [result, setResult] = useState<InstagramStoryResult | null>(null);
@@ -201,24 +187,6 @@ export const InstagramStoryFetcher: React.FC<InstagramStoryFetcherProps> = ({
   const selectedOption =
     activeQualityOptions.find((o) => o.id === selectedQualityId) || activeQualityOptions[0] || null;
 
-  const isUrlRecognized = useMemo(() => {
-    const trimmed = url.trim();
-    if (!trimmed) return false;
-    const match = trimmed.match(/https?:\/\/[^\s"'<>]+/i);
-    if (!match) return false;
-    try {
-      const host = new URL(match[0]).hostname.toLowerCase();
-      return (
-        host === 'instagram.com' ||
-        host.endsWith('.instagram.com') ||
-        host === 'instagr.am' ||
-        host.endsWith('.instagr.am')
-      );
-    } catch {
-      return false;
-    }
-  }, [url]);
-
   const handlePaste = async () => {
     try {
       const text = await navigator.clipboard.readText();
@@ -255,7 +223,7 @@ export const InstagramStoryFetcher: React.FC<InstagramStoryFetcherProps> = ({
     setActiveStoryIndex(idx);
     setDownloadError('');
     setDownloadProgress(null);
-    setSelectedQualityId(pickInitialQualityId(nextStory.qualities, preferredQuality));
+    setSelectedQualityId(pickInitialQualityId(nextStory.qualities));
   };
 
   const handleFetch = async (targetUrl?: string) => {
@@ -323,16 +291,14 @@ export const InstagramStoryFetcher: React.FC<InstagramStoryFetcherProps> = ({
         const rawErr =
           json?.error ||
           'Could not load this Instagram Story. Please verify the link is public and active.';
-        throw new Error(localizeStoryError(rawErr, isBn));
+        throw new Error(localizeStoryError(rawErr, isBn, json?.errorCode));
       }
 
       const data = json.data as InstagramStoryResult;
       setResult(data);
       setActiveStoryIndex(0);
       const firstStory = data.stories[0];
-      setSelectedQualityId(
-        firstStory ? pickInitialQualityId(firstStory.qualities, preferredQuality) : ''
-      );
+      setSelectedQualityId(firstStory ? pickInitialQualityId(firstStory.qualities) : '');
       setState('success');
     } catch (err: unknown) {
       const rawMsg =
@@ -397,13 +363,6 @@ export const InstagramStoryFetcher: React.FC<InstagramStoryFetcherProps> = ({
   const isSelectedSaved =
     Boolean(activeStory && selectedOption && savedQualityIds[`${activeStory.id}:${selectedOption.id}`]);
 
-  const qualityPrefs: Array<{ id: PreferredQuality; label: string }> = [
-    { id: 'auto', label: isBn ? 'বেস্ট HD' : 'Best HD' },
-    { id: '1080p', label: '1080p' },
-    { id: '720p', label: '720p' },
-    { id: 'sd', label: isBn ? 'SD / সেভার' : 'SD Saver' },
-  ];
-
   return (
     <section className="relative z-10 w-full max-w-3xl mx-auto text-center pt-10 sm:pt-12 md:pt-14 pb-8 sm:pb-10 px-4">
       {/* Hero Header Section */}
@@ -423,7 +382,7 @@ export const InstagramStoryFetcher: React.FC<InstagramStoryFetcherProps> = ({
         </p>
       </div>
 
-      {/* Central Input Form, Quality Preference & Download Action */}
+      {/* Central Input Form & Download Action */}
       <div className="w-full max-w-2xl mx-auto space-y-3">
         <div className="relative">
           <div
@@ -474,46 +433,6 @@ export const InstagramStoryFetcher: React.FC<InstagramStoryFetcherProps> = ({
           </div>
         </div>
 
-        {/* Preferred Download Quality Selector right below the link input */}
-        <div
-          className={`flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-white border transition-colors ${
-            isUrlRecognized ? 'border-pink-200 bg-pink-50/30' : 'border-slate-200/90'
-          }`}
-        >
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[#E1306C]" />
-            <span>{isBn ? 'ডাউনলোড কোয়ালিটি:' : 'Download Quality:'}</span>
-          </span>
-          <div className="flex items-center gap-1.5" role="radiogroup" aria-label={isBn ? 'পছন্দের কোয়ালিটি' : 'Preferred quality'}>
-            {qualityPrefs.map((pref) => {
-              const active = preferredQuality === pref.id;
-              return (
-                <button
-                  key={pref.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => {
-                    setPreferredQuality(pref.id);
-                    if (activeStory) {
-                      setSelectedQualityId(
-                        pickInitialQualityId(activeQualityOptions, pref.id)
-                      );
-                    }
-                  }}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                    active
-                      ? 'bg-[#E1306C] text-white shadow-2xs'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
-                  }`}
-                >
-                  {pref.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
         {/* Action Button */}
         <button
           type="button"
@@ -524,12 +443,12 @@ export const InstagramStoryFetcher: React.FC<InstagramStoryFetcherProps> = ({
           {state === 'loading' ? (
             <>
               <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              <span>{isBn ? 'স্টোরি লোড হচ্ছে...' : 'Fetching Story...'}</span>
+              <span>{isBn ? 'প্রসেস হচ্ছে...' : 'Processing...'}</span>
             </>
           ) : (
             <>
               <Download className="w-5 h-5 text-white" />
-              <span>{isBn ? 'স্টোরি লোড করুন' : 'Load Story'}</span>
+              <span>{isBn ? 'ডাউনলোড করুন' : 'Download'}</span>
             </>
           )}
         </button>
