@@ -65,6 +65,12 @@ export const Footer: React.FC<FooterProps> = ({
               {isBn ? 'ইনস্টাগ্রাম স্টোরি ডাউনলোডার' : 'Instagram Story Downloader'}
             </Link>
             <Link
+              href={getLocalizedPath('/instagram-dp-downloader', locale)}
+              className="hover:text-[#E1306C] transition-colors"
+            >
+              {isBn ? 'ইনস্টাগ্রাম ডিপি ডাউনলোডার 4K' : 'Instagram DP Downloader 4K'}
+            </Link>
+            <Link
               href={getLocalizedPath('/tiktok', locale)}
               className="hover:text-slate-900 transition-colors"
             >

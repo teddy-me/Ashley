@@ -1,0 +1,38 @@
+import React from 'react';
+import type { Metadata } from 'next';
+import {
+  buildCmsJsonLdSchemas,
+  generateCmsPageMetadata,
+  getPublicPageBootstrap,
+} from '@/lib/cms-seo';
+import { InstagramDpPageClient } from '@/components/InstagramDpPageClient';
+
+export async function generateMetadata(): Promise<Metadata> {
+  return generateCmsPageMetadata('instagram-dp-downloader', 'bn');
+}
+
+export default async function BnInstagramDpDownloaderPage() {
+  const { content, activeLanguages, siteName } = await getPublicPageBootstrap(
+    'bn',
+    'instagram-dp-downloader'
+  );
+  const schemas = buildCmsJsonLdSchemas(content, siteName);
+
+  return (
+    <>
+      {schemas.map((schema, idx) => (
+        <script
+          key={idx}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+        />
+      ))}
+      <InstagramDpPageClient
+        locale="bn"
+        cmsContent={content}
+        activeLanguages={activeLanguages}
+        siteName={siteName}
+      />
+    </>
+  );
+}

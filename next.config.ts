@@ -67,6 +67,20 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async redirects() {
+    return [
+      {
+        source: '/Instagram-dp-downloader',
+        destination: '/instagram-dp-downloader',
+        permanent: true,
+      },
+      {
+        source: '/bn/Instagram-dp-downloader',
+        destination: '/bn/instagram-dp-downloader',
+        permanent: true,
+      },
+    ];
+  },
   webpack: (config, {dev}) => {
     // HMR is disabled in AI Studio via DISABLE_HMR env var.
     // Do not modify—file watching is disabled to prevent flickering during agent edits.

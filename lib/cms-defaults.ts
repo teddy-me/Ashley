@@ -13,6 +13,7 @@ import {
   INSTA_AUDIO_PLATFORM_CONFIG,
   INSTAGRAM_PHOTO_PLATFORM_CONFIG,
   INSTAGRAM_STORY_PLATFORM_CONFIG,
+  INSTAGRAM_DP_PLATFORM_CONFIG,
   PLATFORMS,
   PagePlatform,
 } from './platforms';
@@ -104,6 +105,8 @@ export function buildDefaultPageContent(
       ? INSTAGRAM_PHOTO_PLATFORM_CONFIG
       : platformKey === 'instagram-story-downloader'
       ? INSTAGRAM_STORY_PLATFORM_CONFIG
+      : platformKey === 'instagram-dp-downloader'
+      ? INSTAGRAM_DP_PLATFORM_CONFIG
       : PLATFORMS[platformKey] || HOME_PLATFORM_CONFIG;
   const isBn = languageCode === 'bn';
   const seoSource = isBn

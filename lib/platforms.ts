@@ -6,7 +6,8 @@ export type PagePlatform =
   | PlatformType
   | 'insta-audio'
   | 'instagram-photo-download'
-  | 'instagram-story-downloader';
+  | 'instagram-story-downloader'
+  | 'instagram-dp-downloader';
 
 export interface PlatformConfig {
   id: PagePlatform;
@@ -227,10 +228,33 @@ export const INSTAGRAM_STORY_PLATFORM_CONFIG: PlatformConfig = {
   faviconPath: '/favicons/instagram.svg',
 };
 
+export const INSTAGRAM_DP_PLATFORM_CONFIG: PlatformConfig = {
+  id: 'instagram-dp-downloader',
+  name: 'Instagram DP 4K',
+  path: '/instagram-dp-downloader',
+  heroTitle: 'Instagram DP Downloader 4K & Full HD',
+  heroSubtitle:
+    'View and download full-resolution Instagram profile pictures (DP) in original HD quality. Enter any username or profile URL below to preview the avatar, name, and bio instantly.',
+  placeholder: 'Enter Instagram username (e.g. @cristiano) or profile URL...',
+  primaryColor: '#E1306C',
+  gradientBg: 'from-[#833AB4]/10 via-[#FD1D1D]/5 to-[#F77737]/10',
+  buttonBg:
+    'bg-gradient-to-r from-[#833AB4] via-[#FD1D1D] to-[#F77737] hover:opacity-95 active:opacity-90 focus-visible:ring-[#E1306C] shadow-pink-500/20',
+  focusBorder: 'focus-within:border-[#E1306C] focus-within:ring-[#E1306C]',
+  iconColor: 'text-[#E1306C]',
+  badgeBg: 'bg-pink-50 text-[#E1306C] border border-pink-200/80',
+  featureIconBg: 'bg-pink-100 text-[#E1306C]',
+  selectionClass: 'selection:bg-pink-500/20 selection:text-[#E1306C]',
+  accentGlow: 'rgba(225, 48, 108, 0.15)',
+  themeClass: 'theme-instagram',
+  faviconPath: '/favicons/instagram.svg',
+};
+
 export function getPlatformConfig(platform: PagePlatform): PlatformConfig {
   if (platform === 'home') return HOME_PLATFORM_CONFIG;
   if (platform === 'insta-audio') return INSTA_AUDIO_PLATFORM_CONFIG;
   if (platform === 'instagram-photo-download') return INSTAGRAM_PHOTO_PLATFORM_CONFIG;
   if (platform === 'instagram-story-downloader') return INSTAGRAM_STORY_PLATFORM_CONFIG;
+  if (platform === 'instagram-dp-downloader') return INSTAGRAM_DP_PLATFORM_CONFIG;
   return PLATFORMS[platform] || HOME_PLATFORM_CONFIG;
 }

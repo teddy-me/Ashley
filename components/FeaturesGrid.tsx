@@ -65,7 +65,12 @@ export const FeaturesGrid: React.FC<FeaturesGridProps> = ({
   const isInstaAudio = platform === 'insta-audio';
   const isInstaPhoto = platform === 'instagram-photo-download';
   const isInstaStory = platform === 'instagram-story-downloader';
-  const featureIcons = [isInstaAudio ? Music : isInstaPhoto ? ImageIcon : Video, Zap, ShieldCheck];
+  const isInstaDp = platform === 'instagram-dp-downloader';
+  const featureIcons = [
+    isInstaAudio ? Music : isInstaPhoto || isInstaDp ? ImageIcon : Video,
+    Zap,
+    ShieldCheck,
+  ];
   const featureStyles = [
     { color: platformConfig.iconColor, bgColor: platformConfig.featureIconBg },
     { color: 'text-amber-500', bgColor: 'bg-amber-500/10' },
@@ -135,6 +140,15 @@ export const FeaturesGrid: React.FC<FeaturesGridProps> = ({
       desc: isBn
         ? 'পছন্দের কোয়ালিটি সিলেক্ট করে পাবলিক স্টোরি ও হাইলাইটস সেভ করুন।'
         : 'Pick your preferred quality to save public Stories & Highlights.',
+      accent: 'text-[#E1306C] bg-pink-50 border-pink-100',
+    },
+    {
+      id: 'instagram-dp-downloader',
+      href: getLocalizedPath('/instagram-dp-downloader', locale),
+      title: isBn ? 'ইনস্টাগ্রাম ডিপি ডাউনলোডার 4K' : 'Instagram DP Downloader 4K',
+      desc: isBn
+        ? 'ইউজারনেম বা প্রোফাইল লিংক দিয়ে ফুল সাইজ HD প্রোফাইল ছবি সেভ করুন।'
+        : 'Preview full-size HD profile pictures, name & bio by username or URL.',
       accent: 'text-[#E1306C] bg-pink-50 border-pink-100',
     },
     {
@@ -244,6 +258,10 @@ export const FeaturesGrid: React.FC<FeaturesGridProps> = ({
                 ? isBn
                   ? 'সাপোর্টেড ইনস্টাগ্রাম স্টোরি ও কোয়ালিটি অপশন'
                   : 'Supported Instagram Story Links & Qualities'
+                : isInstaDp
+                ? isBn
+                  ? 'সাপোর্টেড প্রোফাইল ইনপুট ও HD ডিপি ফরম্যাট'
+                  : 'Supported Profile Inputs & HD DP Formats'
                 : isBn
                 ? 'সাপোর্টেড লিংক, রেজোলিউশন ও ফরম্যাট'
                 : 'Supported Links, Resolutions & Formats'}

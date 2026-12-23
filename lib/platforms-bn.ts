@@ -6,6 +6,7 @@ import {
   INSTA_AUDIO_PLATFORM_CONFIG,
   INSTAGRAM_PHOTO_PLATFORM_CONFIG,
   INSTAGRAM_STORY_PLATFORM_CONFIG,
+  INSTAGRAM_DP_PLATFORM_CONFIG,
 } from './platforms';
 import { isYouTubeDownloaderEnabled } from './feature-flags';
 
@@ -83,6 +84,13 @@ export const BN_PLATFORM_COPY: Record<PagePlatform, LocalizedPlatformCopy> = {
       'পাবলিক ইনস্টাগ্রাম স্টোরি ও হাইলাইটস ২৪ ঘণ্টায় মুছে যাওয়ার আগেই সেভ করুন। নিচে স্টোরি লিংক পেস্ট করে আপনার পছন্দের ডাউনলোড কোয়ালিটি সিলেক্ট করুন এবং সরাসরি ডাউনলোড করুন।',
     placeholder: 'ইনস্টাগ্রাম স্টোরি বা হাইলাইট লিংক এখানে পেস্ট করুন...',
   },
+  'instagram-dp-downloader': {
+    name: 'ইনস্টাগ্রাম ডিপি 4K',
+    heroTitle: 'ইনস্টাগ্রাম ডিপি ডাউনলোডার 4K ও ফুল HD',
+    heroSubtitle:
+      'যেকোনো ইনস্টাগ্রাম ইউজারনেম বা প্রোফাইল লিংক দিয়ে ফুল রেজোলিউশনের প্রোফাইল পিকচার (DP), পূর্ণ নাম ও বায়ো দেখুন এবং সরাসরি HD কোয়ালিটিতে ডাউনলোড করুন।',
+    placeholder: 'ইনস্টাগ্রাম ইউজারনেম (যেমন: @cristiano) বা প্রোফাইল লিংক লিখুন...',
+  },
 };
 
 export function getLocalizedPlatformConfig(
@@ -98,6 +106,8 @@ export function getLocalizedPlatformConfig(
       ? INSTAGRAM_PHOTO_PLATFORM_CONFIG
       : platform === 'instagram-story-downloader'
       ? INSTAGRAM_STORY_PLATFORM_CONFIG
+      : platform === 'instagram-dp-downloader'
+      ? INSTAGRAM_DP_PLATFORM_CONFIG
       : PLATFORMS[platform] || HOME_PLATFORM_CONFIG;
   if (locale !== 'bn') return base;
 

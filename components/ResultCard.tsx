@@ -324,7 +324,8 @@ export const ResultCard: React.FC<ResultCardProps> = ({
       ? detectedFromData
       : platform === 'insta-audio' ||
         platform === 'instagram-photo-download' ||
-        platform === 'instagram-story-downloader'
+        platform === 'instagram-story-downloader' ||
+        platform === 'instagram-dp-downloader'
       ? 'instagram'
       : platform !== 'home'
       ? platform

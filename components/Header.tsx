@@ -113,6 +113,7 @@ export const Header: React.FC<HeaderProps> = ({
     if (basePath.startsWith('/insta-audio')) return 'insta-audio';
     if (basePath.startsWith('/instagram-photo-download')) return 'instagram-photo-download';
     if (basePath.startsWith('/instagram-story-downloader')) return 'instagram-story-downloader';
+    if (basePath.startsWith('/instagram-dp-downloader')) return 'instagram-dp-downloader';
     if (basePath.startsWith('/instagram')) return 'instagram';
     if (basePath.startsWith('/tiktok')) return 'tiktok';
     if (basePath.startsWith('/reddit')) return 'reddit';
@@ -287,6 +288,14 @@ export const Header: React.FC<HeaderProps> = ({
           id: 'instagram-story-downloader',
           label: isBn ? 'ইনস্টাগ্রাম স্টোরি' : 'Instagram Story',
           path: getLocalizedPath('/instagram-story-downloader', resolvedLocale),
+          dotColorClass: 'bg-[#E1306C]',
+          activeTextClass: 'text-[#E1306C]',
+          activeBgClass: 'bg-pink-50/90',
+        },
+        {
+          id: 'instagram-dp-downloader',
+          label: isBn ? 'ইনস্টাগ্রাম ডিপি 4K' : 'Instagram DP 4K',
+          path: getLocalizedPath('/instagram-dp-downloader', resolvedLocale),
           dotColorClass: 'bg-[#E1306C]',
           activeTextClass: 'text-[#E1306C]',
           activeBgClass: 'bg-pink-50/90',

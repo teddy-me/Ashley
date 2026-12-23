@@ -816,6 +816,96 @@ export const SEO_DATA: Record<PagePlatform, PlatformSeoConfig> = {
       },
     ],
   },
+  'instagram-dp-downloader': {
+    title: 'Instagram DP Downloader 4K - Full Size HD Profile Picture',
+    description:
+      'View and download full-resolution Instagram profile pictures (DP) in 4K & HD quality. Enter any username or profile URL to preview the avatar, full name, and bio instantly.',
+    canonicalUrl: `${SITE_URL}/instagram-dp-downloader`,
+    keywords: [
+      'Instagram DP downloader 4K',
+      'Instagram profile picture downloader',
+      'Download Instagram DP full size HD',
+      'IG DP viewer and downloader',
+      'Zoom Instagram profile photo',
+      'Instagram avatar downloader',
+    ],
+    ogTitle: 'Instagram DP Downloader 4K - View & Save Full HD Profile Photos | Save Vibe',
+    ogDescription:
+      'Enter any Instagram username or profile URL to view full-resolution profile pictures, full name, and bio, then download directly in HD quality with zero CORS errors.',
+    featuresSubtitle:
+      'Instantly view and download full-resolution Instagram profile pictures along with name and bio',
+    features: [
+      {
+        title: 'Full Resolution HD Profile Photo',
+        description:
+          'Extracts the highest available HD profile picture directly from Instagram so you can zoom in and save a crisp, unblurred avatar.',
+      },
+      {
+        title: 'Username or URL Support',
+        description:
+          'Simply type a username (with or without @) or paste any Instagram profile link—we extract the username and fetch details automatically.',
+      },
+      {
+        title: 'CORS-Free Direct Download',
+        description:
+          'Every image preview and download streams securely through our backend proxy so your browser displays and saves the photo cleanly without CORS blocks.',
+      },
+    ],
+    guideBadge: 'Instagram DP 4K Guide',
+    guideTitle: 'View & Download Instagram Profile Pictures in Full HD Resolution',
+    guideParagraphs: [
+      'Save Vibe Instagram DP Downloader 4K lets you inspect any Instagram profile picture in its original full-size resolution instead of the tiny compressed thumbnail shown in the app.',
+      'Enter either a plain Instagram username (like @cristiano) or paste a full profile URL (like https://www.instagram.com/cristiano/). Our fast direct HTTP lookup fetches the full-size DP, display name, and bio in seconds.',
+      'To avoid browser CORS restrictions on Instagram CDN links, previews and one-click downloads are proxied directly through our server so files save smoothly on Android, iPhone, Windows, and Mac.',
+    ],
+    supportedFormats: [
+      'Plain Instagram Usernames (username or @username)',
+      'Full Profile URLs (instagram.com/username/)',
+      'Full-Resolution HD / Original Profile Picture (JPG/WebP)',
+      'Profile Full Name & Bio Preview',
+      'CORS-Free Proxied Preview & Direct Download',
+      'Works on iPhone, Android, Windows & Mac Browsers',
+    ],
+    howToSteps: [
+      {
+        title: 'Copy Username or Profile Link',
+        description:
+          'Copy the Instagram username (with or without @) or the full profile URL from the Instagram app or browser.',
+      },
+      {
+        title: 'Paste & Fetch HD DP',
+        description:
+          'Enter it in the box above and tap Fetch HD DP to load the full-resolution profile picture, display name, and bio.',
+      },
+      {
+        title: 'Download Full-Size Image',
+        description:
+          'Preview the crisp full-size photo and click Download HD DP to save the image directly to your device.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Can I paste either a username or an Instagram profile URL?',
+        answer:
+          'Yes! You can type a username like @instagram, instagram, or paste a full profile link like https://www.instagram.com/instagram/.',
+      },
+      {
+        question: 'Why does it show the full-size HD photo instead of a small thumbnail?',
+        answer:
+          'We read the high-resolution profile picture fields directly from Instagram web profile metadata and deliver the highest resolution image available.',
+      },
+      {
+        question: 'Can I download profile pictures from private Instagram accounts?',
+        answer:
+          'Instagram restricts full access to private accounts. If Instagram shares only a restricted response or blocks the avatar, a clear error message is shown. Public posts and stories remain private.',
+      },
+      {
+        question: 'Why does downloading never fail with CORS errors?',
+        answer:
+          'All profile pictures are streamed through our signed backend proxy with proper download headers, so images preview and download cleanly in every browser.',
+      },
+    ],
+  },
   tiktok: {
     title: 'TikTok Video Downloader Without Watermark - Save Vibe',
     description:
@@ -1268,6 +1358,7 @@ const BN_PLATFORM_SCHEMA_NAMES: Record<PagePlatform, string> = {
   'insta-audio': 'ইনস্টাগ্রাম অডিও',
   'instagram-photo-download': 'ইনস্টাগ্রাম ফটো',
   'instagram-story-downloader': 'ইনস্টাগ্রাম স্টোরি',
+  'instagram-dp-downloader': 'ইনস্টাগ্রাম ডিপি 4K',
   tiktok: 'টিকটক',
   reddit: 'রেডিট',
 };
