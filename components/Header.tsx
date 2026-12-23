@@ -112,6 +112,7 @@ export const Header: React.FC<HeaderProps> = ({
     if (basePath.startsWith('/youtube')) return 'youtube';
     if (basePath.startsWith('/insta-audio')) return 'insta-audio';
     if (basePath.startsWith('/instagram-photo-download')) return 'instagram-photo-download';
+    if (basePath.startsWith('/instagram-story-downloader')) return 'instagram-story-downloader';
     if (basePath.startsWith('/instagram')) return 'instagram';
     if (basePath.startsWith('/tiktok')) return 'tiktok';
     if (basePath.startsWith('/reddit')) return 'reddit';
@@ -278,6 +279,14 @@ export const Header: React.FC<HeaderProps> = ({
           id: 'instagram-photo-download',
           label: isBn ? 'ইনস্টাগ্রাম ফটো' : 'Instagram Photo',
           path: getLocalizedPath('/instagram-photo-download', resolvedLocale),
+          dotColorClass: 'bg-[#E1306C]',
+          activeTextClass: 'text-[#E1306C]',
+          activeBgClass: 'bg-pink-50/90',
+        },
+        {
+          id: 'instagram-story-downloader',
+          label: isBn ? 'ইনস্টাগ্রাম স্টোরি' : 'Instagram Story',
+          path: getLocalizedPath('/instagram-story-downloader', resolvedLocale),
           dotColorClass: 'bg-[#E1306C]',
           activeTextClass: 'text-[#E1306C]',
           activeBgClass: 'bg-pink-50/90',

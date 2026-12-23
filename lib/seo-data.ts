@@ -726,6 +726,96 @@ export const SEO_DATA: Record<PagePlatform, PlatformSeoConfig> = {
       },
     ],
   },
+  'instagram-story-downloader': {
+    title: 'Instagram Story Downloader - Save IG Stories in HD Quality',
+    description:
+      'Download public Instagram Stories and Highlights in your preferred HD quality. Paste any story link, choose the video or photo resolution below, and save directly to your device.',
+    canonicalUrl: `${SITE_URL}/instagram-story-downloader`,
+    keywords: [
+      'Instagram story downloader',
+      'Download Instagram stories HD',
+      'Save IG story online',
+      'Instagram highlight downloader',
+      'Instagram story saver quality select',
+      'Download IG story MP4',
+    ],
+    ogTitle: 'Instagram Story Downloader - Pick Quality & Save HD Stories | Save Vibe',
+    ogDescription:
+      'Paste any public Instagram Story or Highlight link, select your preferred download quality, and save directly in MP4 or JPG with no login required.',
+    featuresSubtitle:
+      'Save public Instagram Stories and Highlights with selectable video & photo download qualities right below your link',
+    features: [
+      {
+        title: 'Selectable Download Quality',
+        description:
+          'Every extracted story lists its real available video resolutions (HD, SD) or photo sizes right below the preview so you choose exactly what to download.',
+      },
+      {
+        title: 'Video & Photo Stories Supported',
+        description:
+          'Works seamlessly for both vertical video stories (MP4) and photo stories (JPG/PNG), plus public Highlight reels before they expire.',
+      },
+      {
+        title: 'Private & Login-Free',
+        description:
+          'Paste a public Instagram story link and download directly in your browser without signing into Instagram or installing any app.',
+      },
+    ],
+    guideBadge: 'Instagram Story Guide',
+    guideTitle: 'Download Public Instagram Stories & Highlights in Any Available Quality',
+    guideParagraphs: [
+      'Save Vibe Instagram Story Downloader lets you save public Instagram Stories and Highlights directly in your browser before they disappear after 24 hours. Just paste the story link above, pick your preferred quality below, and download immediately.',
+      'Unlike basic story savers that lock you into one compressed file, Save Vibe displays all available video resolutions (Full HD, HD, SD) or image sizes returned by the public story—plus an optional MP3 audio extraction option for video stories.',
+      'Only public Instagram accounts, stories, and highlights are supported. Private stories or close-friends content require authentication and cannot be fetched.',
+    ],
+    supportedFormats: [
+      'Public Instagram Stories (instagram.com/stories/user/id)',
+      'Instagram Story Highlights (instagram.com/stories/highlights/...)',
+      'Selectable HD / SD MP4 Video Qualities',
+      'High-Resolution JPG / PNG Photo Story Saves',
+      'Optional Audio Extraction (MP3) for Video Stories',
+      'iPhone, Android, Windows & Mac Browser Support',
+    ],
+    howToSteps: [
+      {
+        title: 'Copy the Instagram Story Link',
+        description:
+          'Open Instagram, view any public Story or Highlight, tap Share or the three dots (...), and select Copy Link.',
+      },
+      {
+        title: 'Paste the Link & Load Qualities',
+        description:
+          'Paste the copied story URL into the Save Vibe input box above and press Download to load all available video or photo qualities.',
+      },
+      {
+        title: 'Select Quality & Save',
+        description:
+          'Choose your preferred quality option right below the link and story preview, then tap the Download button to save it straight to your device.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Can I select the download quality before saving an Instagram Story?',
+        answer:
+          'Yes! After pasting your story link, you can pick your preferred quality option right below the input and story preview, then click Download to save that exact quality.',
+      },
+      {
+        question: 'Does it support both video and photo Instagram Stories?',
+        answer:
+          'Yes. Video stories can be downloaded in available MP4 resolutions (and optional MP3 audio), while photo stories download in high-resolution JPG/PNG/WebP formats.',
+      },
+      {
+        question: 'Can I download Instagram Highlights as well?',
+        answer:
+          'Yes, public Highlight links (instagram.com/stories/highlights/...) are supported. If multiple stories are inside a highlight, you can switch between them and pick the quality for each.',
+      },
+      {
+        question: 'Do I need to log into Instagram to download a story?',
+        answer:
+          'No login or app installation is required. Only public Instagram stories are supported.',
+      },
+    ],
+  },
   tiktok: {
     title: 'TikTok Video Downloader Without Watermark - Save Vibe',
     description:
@@ -1177,6 +1267,7 @@ const BN_PLATFORM_SCHEMA_NAMES: Record<PagePlatform, string> = {
   instagram: 'ইনস্টাগ্রাম',
   'insta-audio': 'ইনস্টাগ্রাম অডিও',
   'instagram-photo-download': 'ইনস্টাগ্রাম ফটো',
+  'instagram-story-downloader': 'ইনস্টাগ্রাম স্টোরি',
   tiktok: 'টিকটক',
   reddit: 'রেডিট',
 };

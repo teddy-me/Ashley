@@ -5,6 +5,7 @@ import {
   HOME_PLATFORM_CONFIG,
   INSTA_AUDIO_PLATFORM_CONFIG,
   INSTAGRAM_PHOTO_PLATFORM_CONFIG,
+  INSTAGRAM_STORY_PLATFORM_CONFIG,
 } from './platforms';
 import { isYouTubeDownloaderEnabled } from './feature-flags';
 
@@ -75,6 +76,13 @@ export const BN_PLATFORM_COPY: Record<PagePlatform, LocalizedPlatformCopy> = {
       'পাবলিক ইনস্টাগ্রাম সিঙ্গেল ছবি ও মাল্টি-স্লাইড ক্যারোসেল পোস্ট অরিজিনাল কোয়ালিটিতে সেভ করুন। প্রতিটি ছবি আলাদাভাবে অথবা সবগুলো স্লাইড একসাথে একটি ZIP ফাইলে ডাউনলোড করুন।',
     placeholder: 'ইনস্টাগ্রাম ফটো বা ক্যারোসেল পোস্টের লিংক এখানে পেস্ট করুন...',
   },
+  'instagram-story-downloader': {
+    name: 'ইনস্টাগ্রাম স্টোরি',
+    heroTitle: 'ইনস্টাগ্রাম স্টোরি ডাউনলোড করুন পছন্দের HD কোয়ালিটিতে',
+    heroSubtitle:
+      'পাবলিক ইনস্টাগ্রাম স্টোরি ও হাইলাইটস ২৪ ঘণ্টায় মুছে যাওয়ার আগেই সেভ করুন। নিচে স্টোরি লিংক পেস্ট করে আপনার পছন্দের ডাউনলোড কোয়ালিটি সিলেক্ট করুন এবং সরাসরি ডাউনলোড করুন।',
+    placeholder: 'ইনস্টাগ্রাম স্টোরি বা হাইলাইট লিংক এখানে পেস্ট করুন...',
+  },
 };
 
 export function getLocalizedPlatformConfig(
@@ -88,6 +96,8 @@ export function getLocalizedPlatformConfig(
       ? INSTA_AUDIO_PLATFORM_CONFIG
       : platform === 'instagram-photo-download'
       ? INSTAGRAM_PHOTO_PLATFORM_CONFIG
+      : platform === 'instagram-story-downloader'
+      ? INSTAGRAM_STORY_PLATFORM_CONFIG
       : PLATFORMS[platform] || HOME_PLATFORM_CONFIG;
   if (locale !== 'bn') return base;
 

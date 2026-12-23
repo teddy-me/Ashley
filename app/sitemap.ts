@@ -17,6 +17,7 @@ const SITEMAP_ROUTES: RouteTemplate[] = [
   { subPath: '/instagram', changeFrequency: 'daily', priority: 0.9 },
   { subPath: '/insta-audio', changeFrequency: 'daily', priority: 0.9 },
   { subPath: '/instagram-photo-download', changeFrequency: 'daily', priority: 0.9 },
+  { subPath: '/instagram-story-downloader', changeFrequency: 'daily', priority: 0.9 },
   { subPath: '/tiktok', changeFrequency: 'daily', priority: 0.9 },
   { subPath: '/reddit', changeFrequency: 'daily', priority: 0.9 },
   { subPath: '/blog', changeFrequency: 'daily', priority: 0.8 },

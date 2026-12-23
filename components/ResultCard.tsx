@@ -322,7 +322,9 @@ export const ResultCard: React.FC<ResultCardProps> = ({
   const resolvedPlatform: PlatformType =
     detectedFromData && detectedFromData in PLATFORMS
       ? detectedFromData
-      : platform === 'insta-audio' || platform === 'instagram-photo-download'
+      : platform === 'insta-audio' ||
+        platform === 'instagram-photo-download' ||
+        platform === 'instagram-story-downloader'
       ? 'instagram'
       : platform !== 'home'
       ? platform

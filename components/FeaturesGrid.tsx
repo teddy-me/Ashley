@@ -64,6 +64,7 @@ export const FeaturesGrid: React.FC<FeaturesGridProps> = ({
 
   const isInstaAudio = platform === 'insta-audio';
   const isInstaPhoto = platform === 'instagram-photo-download';
+  const isInstaStory = platform === 'instagram-story-downloader';
   const featureIcons = [isInstaAudio ? Music : isInstaPhoto ? ImageIcon : Video, Zap, ShieldCheck];
   const featureStyles = [
     { color: platformConfig.iconColor, bgColor: platformConfig.featureIconBg },
@@ -125,6 +126,15 @@ export const FeaturesGrid: React.FC<FeaturesGridProps> = ({
       desc: isBn
         ? 'সিঙ্গেল ছবি ও ক্যারোসেল স্লাইড আলাদাভাবে বা এক ক্লিকে ZIP ফাইলে।'
         : 'Save single photos & multi-slide carousels individually or as ZIP.',
+      accent: 'text-[#E1306C] bg-pink-50 border-pink-100',
+    },
+    {
+      id: 'instagram-story-downloader',
+      href: getLocalizedPath('/instagram-story-downloader', locale),
+      title: isBn ? 'ইনস্টাগ্রাম স্টোরি ডাউনলোডার' : 'Instagram Story Downloader',
+      desc: isBn
+        ? 'পছন্দের কোয়ালিটি সিলেক্ট করে পাবলিক স্টোরি ও হাইলাইটস সেভ করুন।'
+        : 'Pick your preferred quality to save public Stories & Highlights.',
       accent: 'text-[#E1306C] bg-pink-50 border-pink-100',
     },
     {
@@ -230,6 +240,10 @@ export const FeaturesGrid: React.FC<FeaturesGridProps> = ({
                 ? isBn
                   ? 'সাপোর্টেড ইনস্টাগ্রাম ফটো ও ZIP ফরম্যাট'
                   : 'Supported Instagram Photo & ZIP Formats'
+                : isInstaStory
+                ? isBn
+                  ? 'সাপোর্টেড ইনস্টাগ্রাম স্টোরি ও কোয়ালিটি অপশন'
+                  : 'Supported Instagram Story Links & Qualities'
                 : isBn
                 ? 'সাপোর্টেড লিংক, রেজোলিউশন ও ফরম্যাট'
                 : 'Supported Links, Resolutions & Formats'}
