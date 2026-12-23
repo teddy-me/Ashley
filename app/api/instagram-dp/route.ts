@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getPlatformConfigsCached, recordDownloadEvent } from '@/lib/cms-store';
 import { buildSignedDownloadProxyUrl } from '@/lib/download-token';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { getYtdlpBackendUrl } from '@/lib/ytdlp-backend';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
@@ -10,6 +11,97 @@ const IG_BROWSER_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const IG_APP_ID = '936619743392459';
 const MAX_REDIRECTS = 4;
+const DP_CACHE_TTL_MS = 10 * 60 * 1000;
+const DP_CACHE_MAX_SIZE = 500;
+
+interface CachedDpProfile {
+  username: string;
+  fullName: string;
+  bio: string;
+  isPrivate: boolean;
+  isVerified: boolean;
+  imageUrl: string;
+  width?: number;
+  height?: number;
+  followerCount?: number;
+  followingCount?: number;
+  mediaCount?: number;
+}
+
+const dpCache = new Map<string, { value: CachedDpProfile; expiresAt: number }>();
+
+function getCachedDpProfile(cacheKey: string): CachedDpProfile | null {
+  const entry = dpCache.get(cacheKey);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    dpCache.delete(cacheKey);
+    return null;
+  }
+  return entry.value;
+}
+
+function setCachedDpProfile(cacheKey: string, value: CachedDpProfile): void {
+  const now = Date.now();
+  if (dpCache.size >= DP_CACHE_MAX_SIZE) {
+    for (const [key, entry] of dpCache.entries()) {
+      if (entry.expiresAt <= now) {
+        dpCache.delete(key);
+      }
+    }
+    while (dpCache.size >= DP_CACHE_MAX_SIZE) {
+      const oldestKey = dpCache.keys().next().value;
+      if (oldestKey === undefined) break;
+      dpCache.delete(oldestKey);
+    }
+  }
+  dpCache.set(cacheKey, { value, expiresAt: now + DP_CACHE_TTL_MS });
+}
+
+function buildDpSuccessPayload(profile: CachedDpProfile, cached: boolean) {
+  const ext = inferImageExt(profile.imageUrl);
+  const fileBase = sanitizeFileBase(profile.username);
+  const filename = `${fileBase}_instagram_dp_hd.${ext}`;
+  // Always re-sign preview & download URLs so cached responses never serve expired tokens
+  const previewUrl = buildSignedDownloadProxyUrl(profile.imageUrl, filename, true);
+  const downloadUrl = buildSignedDownloadProxyUrl(profile.imageUrl, filename, false);
+
+  return {
+    success: true,
+    ...(cached ? { cached: true } : {}),
+    data: {
+      username: profile.username,
+      fullName: profile.fullName,
+      bio: profile.bio,
+      isPrivate: profile.isPrivate,
+      isVerified: profile.isVerified,
+      profileUrl: `https://www.instagram.com/${encodeURIComponent(profile.username)}/`,
+      privacyNotice: profile.isPrivate
+        ? 'This account is private. Only the public profile picture is available.'
+        : undefined,
+      ...(profile.followerCount !== undefined ? { followerCount: profile.followerCount } : {}),
+      ...(profile.followingCount !== undefined ? { followingCount: profile.followingCount } : {}),
+      ...(profile.mediaCount !== undefined ? { mediaCount: profile.mediaCount } : {}),
+      previewUrl,
+      downloadUrl,
+      filename,
+      format: ext.toUpperCase(),
+      ...(profile.width ? { width: profile.width } : {}),
+      ...(profile.height ? { height: profile.height } : {}),
+    },
+  };
+}
+
+function parseOptionalCount(val: unknown): number | undefined {
+  return typeof val === 'number' && Number.isFinite(val) && val >= 0
+    ? Math.floor(val)
+    : undefined;
+}
+
+function parseOptionalDimension(val: unknown): number | undefined {
+  return typeof val === 'number' && Number.isFinite(val) && val > 0
+    ? Math.round(val)
+    : undefined;
+}
 
 const RESERVED_IG_PATHS = new Set([
   'p',
@@ -534,8 +626,140 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const cacheKey = username.toLowerCase();
+    const cachedProfile = getCachedDpProfile(cacheKey);
+    if (cachedProfile) {
+      await recordDownloadEvent({
+        platform: 'instagram',
+        videoUrl: profileUrl,
+        status: 'SUCCESS',
+        quality:
+          cachedProfile.width && cachedProfile.height
+            ? `${cachedProfile.width}x${cachedProfile.height} DP`
+            : 'HD DP',
+        locale,
+      });
+      return NextResponse.json(buildDpSuccessPayload(cachedProfile, true));
+    }
+
     const rawCookies = igCfg?.cookies?.trim() || '';
     const configuredUa = igCfg?.userAgent?.trim() ? sanitizeHeaderValue(igCfg.userAgent) : '';
+    const proxyUrl = igCfg?.proxyUrl?.trim() || '';
+
+    // Prefer the sticky residential proxy route on the backend (pure HTTP, zero yt-dlp)
+    const backendBaseUrl = getYtdlpBackendUrl();
+    if (backendBaseUrl) {
+      const backendController = new AbortController();
+      const backendTimeout = setTimeout(() => backendController.abort(), 18000);
+      try {
+        const backendHeaders: Record<string, string> = {
+          'Content-Type': 'application/json',
+        };
+        const apiSecret = process.env.YTDLP_API_SECRET?.trim();
+        if (apiSecret) {
+          backendHeaders['X-API-Key'] = apiSecret;
+        }
+
+        const backendRes = await fetch(`${backendBaseUrl}/api/instagram-dp`, {
+          method: 'POST',
+          headers: backendHeaders,
+          body: JSON.stringify({
+            username,
+            cookies: rawCookies,
+            userAgent: configuredUa,
+            proxyUrl,
+          }),
+          signal: backendController.signal,
+          cache: 'no-store',
+        });
+
+        const backendJson = (await backendRes.json().catch(() => null)) as {
+          success?: boolean;
+          cached?: boolean;
+          status?: number;
+          errorCode?: string;
+          error?: string;
+          data?: {
+            username?: unknown;
+            fullName?: unknown;
+            bio?: unknown;
+            isPrivate?: unknown;
+            isVerified?: unknown;
+            imageUrl?: unknown;
+            width?: unknown;
+            height?: unknown;
+            followerCount?: unknown;
+            followingCount?: unknown;
+            mediaCount?: unknown;
+          };
+        } | null;
+
+        if (
+          backendRes.ok &&
+          backendJson?.success === true &&
+          typeof backendJson.data?.imageUrl === 'string' &&
+          isAllowedInstagramCdnUrl(backendJson.data.imageUrl)
+        ) {
+          const d = backendJson.data;
+          const profile: CachedDpProfile = {
+            username:
+              typeof d.username === 'string' && d.username.trim() ? d.username.trim() : username,
+            fullName: typeof d.fullName === 'string' ? d.fullName.trim() : '',
+            bio: typeof d.bio === 'string' ? d.bio.trim() : '',
+            isPrivate: Boolean(d.isPrivate),
+            isVerified: Boolean(d.isVerified),
+            imageUrl: d.imageUrl as string,
+            width: parseOptionalDimension(d.width),
+            height: parseOptionalDimension(d.height),
+            followerCount: parseOptionalCount(d.followerCount),
+            followingCount: parseOptionalCount(d.followingCount),
+            mediaCount: parseOptionalCount(d.mediaCount),
+          };
+          setCachedDpProfile(cacheKey, profile);
+          await recordDownloadEvent({
+            platform: 'instagram',
+            videoUrl: profileUrl,
+            status: 'SUCCESS',
+            quality:
+              profile.width && profile.height ? `${profile.width}x${profile.height} DP` : 'HD DP',
+            locale,
+          });
+          return NextResponse.json(buildDpSuccessPayload(profile, Boolean(backendJson.cached)));
+        }
+
+        if (
+          backendJson?.success === false &&
+          typeof backendJson.errorCode === 'string' &&
+          backendJson.errorCode
+        ) {
+          const rawStatus = Number(backendJson.status);
+          const status =
+            Number.isInteger(rawStatus) && rawStatus >= 400 && rawStatus <= 599 ? rawStatus : 422;
+          const errorMessage =
+            typeof backendJson.error === 'string' && backendJson.error.trim()
+              ? backendJson.error.trim()
+              : 'Could not fetch this Instagram profile right now. Please try again.';
+          await recordDownloadEvent({
+            platform: 'instagram',
+            videoUrl: profileUrl,
+            status: 'FAILED',
+            errorMessage,
+            errorCode: backendJson.errorCode,
+            locale,
+          });
+          return NextResponse.json(
+            { success: false, error: errorMessage, errorCode: backendJson.errorCode },
+            { status }
+          );
+        }
+        // 404/401 without errorCode (route not yet deployed or key mismatch) falls through to direct HTTP
+      } catch {
+        // Network/timeout on backend falls through to direct HTTP fallback
+      } finally {
+        clearTimeout(backendTimeout);
+      }
+    }
+
     const userAgent = configuredUa || IG_BROWSER_UA;
     const cookieJar = createCookieJar(rawCookies);
     const hasSessionCookies = Boolean(cookieJar.get('sessionid'));
@@ -696,67 +920,38 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const ext = inferImageExt(bestPic.url);
-      const fileBase = sanitizeFileBase(resolvedUsername);
-      const filename = `${fileBase}_instagram_dp_hd.${ext}`;
-      // Route preview & download through the signed backend proxy to avoid CDN CORS errors
-      const previewUrl = buildSignedDownloadProxyUrl(bestPic.url, filename, true);
-      const downloadUrl = buildSignedDownloadProxyUrl(bestPic.url, filename, false);
+      const profile: CachedDpProfile = {
+        username: resolvedUsername,
+        fullName: typeof userObj.full_name === 'string' ? userObj.full_name.trim() : '',
+        bio: typeof userObj.biography === 'string' ? userObj.biography.trim() : '',
+        isPrivate,
+        isVerified,
+        imageUrl: bestPic.url,
+        width: parseOptionalDimension(bestPic.width),
+        height: parseOptionalDimension(bestPic.height),
+        followerCount:
+          parseOptionalCount(userObj.edge_followed_by?.count) ??
+          parseOptionalCount(userObj.follower_count),
+        followingCount:
+          parseOptionalCount(userObj.edge_follow?.count) ??
+          parseOptionalCount(userObj.following_count),
+        mediaCount:
+          parseOptionalCount(userObj.edge_owner_to_timeline_media?.count) ??
+          parseOptionalCount(userObj.media_count),
+      };
 
-      const fullName =
-        typeof userObj.full_name === 'string' ? userObj.full_name.trim() : '';
-      const bio =
-        typeof userObj.biography === 'string' ? userObj.biography.trim() : '';
-      const followerCount =
-        typeof userObj.edge_followed_by?.count === 'number'
-          ? userObj.edge_followed_by.count
-          : typeof userObj.follower_count === 'number'
-          ? userObj.follower_count
-          : undefined;
-      const followingCount =
-        typeof userObj.edge_follow?.count === 'number'
-          ? userObj.edge_follow.count
-          : typeof userObj.following_count === 'number'
-          ? userObj.following_count
-          : undefined;
-      const mediaCount =
-        typeof userObj.edge_owner_to_timeline_media?.count === 'number'
-          ? userObj.edge_owner_to_timeline_media.count
-          : typeof userObj.media_count === 'number'
-          ? userObj.media_count
-          : undefined;
+      setCachedDpProfile(cacheKey, profile);
 
       await recordDownloadEvent({
         platform: 'instagram',
         videoUrl: profileUrl,
         status: 'SUCCESS',
-        quality: bestPic.width && bestPic.height ? `${bestPic.width}x${bestPic.height} DP` : 'HD DP',
+        quality:
+          profile.width && profile.height ? `${profile.width}x${profile.height} DP` : 'HD DP',
         locale,
       });
 
-      return NextResponse.json({
-        success: true,
-        data: {
-          username: resolvedUsername,
-          fullName,
-          bio,
-          isPrivate,
-          isVerified,
-          profileUrl: `https://www.instagram.com/${encodeURIComponent(resolvedUsername)}/`,
-          privacyNotice: isPrivate
-            ? 'This account is private. Only the public profile picture is available.'
-            : undefined,
-          ...(followerCount !== undefined ? { followerCount } : {}),
-          ...(followingCount !== undefined ? { followingCount } : {}),
-          ...(mediaCount !== undefined ? { mediaCount } : {}),
-          previewUrl,
-          downloadUrl,
-          filename,
-          format: ext.toUpperCase(),
-          ...(bestPic.width ? { width: bestPic.width } : {}),
-          ...(bestPic.height ? { height: bestPic.height } : {}),
-        },
-      });
+      return NextResponse.json(buildDpSuccessPayload(profile, false));
     } finally {
       clearTimeout(timeout);
     }
