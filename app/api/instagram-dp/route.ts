@@ -458,7 +458,7 @@ export async function POST(req: NextRequest) {
     }
 
     const backendController = new AbortController();
-    const backendTimeout = setTimeout(() => backendController.abort(), 22000);
+    const backendTimeout = setTimeout(() => backendController.abort(), 27000);
     try {
       const backendHeaders: Record<string, string> = {
         'Content-Type': 'application/json',

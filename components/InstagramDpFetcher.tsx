@@ -543,9 +543,21 @@ export const InstagramDpFetcher: React.FC<InstagramDpFetcherProps> = ({
                       <>
                         <Download className="w-4 h-4 shrink-0" />
                         <span>
-                          {isBn
-                            ? `ফুল HD ডিপি ডাউনলোড করুন (${result.format})`
-                            : `Download HD DP (${result.format})`}
+                          {(() => {
+                            const isHdRes = !result.width || result.width >= 640;
+                            const dimsLabel =
+                              result.width && result.height
+                                ? `${result.width}×${result.height} `
+                                : '';
+                            if (isBn) {
+                              return isHdRes
+                                ? `ফুল HD ডিপি ডাউনলোড করুন (${dimsLabel}${result.format})`
+                                : `ডিপি ডাউনলোড করুন (${dimsLabel}${result.format})`;
+                            }
+                            return isHdRes
+                              ? `Download HD DP (${dimsLabel}${result.format})`
+                              : `Download DP (${dimsLabel}${result.format})`;
+                          })()}
                         </span>
                       </>
                     )}
@@ -619,7 +631,23 @@ export const InstagramDpFetcher: React.FC<InstagramDpFetcherProps> = ({
                   className={`w-full text-white font-bold py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 text-sm cursor-pointer ${platformConfig.buttonBg}`}
                 >
                   <Download className="w-4 h-4" />
-                  <span>{isBn ? 'ফুল HD ডাউনলোড করুন' : 'Download Full HD DP'}</span>
+                  <span>
+                    {(() => {
+                      const isHdRes = !result.width || result.width >= 640;
+                      const dimsLabel =
+                        result.width && result.height
+                          ? `${result.width}×${result.height} `
+                          : '';
+                      if (isBn) {
+                        return isHdRes
+                          ? `ফুল HD ডাউনলোড করুন (${dimsLabel}${result.format})`
+                          : `ডাউনলোড করুন (${dimsLabel}${result.format})`;
+                      }
+                      return isHdRes
+                        ? `Download Full HD DP (${dimsLabel}${result.format})`
+                        : `Download DP (${dimsLabel}${result.format})`;
+                    })()}
+                  </span>
                 </button>
               </div>
             </motion.div>
