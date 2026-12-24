@@ -12,10 +12,13 @@ const DP_CACHE_TTL_MS = 10 * 60 * 1000;
 const DP_CACHE_MAX_SIZE = 500;
 const DEFAULT_AVATAR_MARKERS = [
   '/rsrc.php/',
+  '/static/images/',
   'instagram_logo',
   '44884218_345707102825519',
+  '464760996_1254146839119862',
   'default_profile',
   'anonymous_profile',
+  'ig_cache_key=anonymous',
 ];
 
 interface CachedDpProfile {
@@ -170,9 +173,7 @@ function isValidRealInstagramDpUrl(rawUrl: string): boolean {
       host === 'cdninstagram.com' ||
       host.endsWith('.cdninstagram.com') ||
       host === 'fbcdn.net' ||
-      host.endsWith('.fbcdn.net') ||
-      host === 'instagram.com' ||
-      host.endsWith('.instagram.com');
+      host.endsWith('.fbcdn.net');
     if (!allowedHost) return false;
     const lowerUrl = rawUrl.toLowerCase();
     if (DEFAULT_AVATAR_MARKERS.some((marker) => lowerUrl.includes(marker))) {
