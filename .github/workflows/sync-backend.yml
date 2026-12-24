@@ -18,7 +18,9 @@ jobs:
         env:
           TOKEN: ${{ secrets.API_TOKEN_GITHUB }}
         run: |
-          git clone https://x-access-token:${TOKEN}@github.com dest_repo
+          HOST="github.com"
+          REPO="teddy-me/Save-vibe-backend-ytdlp-.git"
+          git clone "https://x-access-token:${TOKEN}@${HOST}/${REPO}" dest_repo
           cd dest_repo
           git config user.name "teddy-me"
           git config user.email "actions@github.com"
@@ -27,4 +29,3 @@ jobs:
           git add -A
           git commit -m "Auto-sync ytdlp-backend from Ashley repo" || exit 0
           git push origin main
-          
