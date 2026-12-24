@@ -1,0 +1,27 @@
+name: Sync ytdlp-backend to Save-vibe-backend-ytdlp-
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'ytdlp-backend/**'
+
+jobs:
+  sync-folder:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Ashley Repo
+        uses: actions/checkout@v4
+
+      - name: Push ytdlp-backend to 2nd Repo
+        uses: cpina/github-action-push-to-another-repository@main
+        env:
+          API_TOKEN_GITHUB: ${{ secrets.API_TOKEN_GITHUB }}
+        with:
+          source-directory: 'ytdlp-backend'
+          destination-github-username: 'teddy-me'
+          destination-repository-name: 'Save-vibe-backend-ytdlp-'
+          user-email: 'actions@github.com'
+          target-branch: main
+          commit-message: 'Auto-sync ytdlp-backend from Ashley repo'
