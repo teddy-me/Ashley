@@ -84,6 +84,17 @@ function localizeDpError(raw: string, isBn: boolean, errorCode?: string): string
   if (errorCode === 'IG_DP_INVALID_INPUT' || lower.includes('valid instagram username')) {
     return 'অনুগ্রহ করে একটি সঠিক ইনস্টাগ্রাম ইউজারনেম (যেমন: @cristiano) অথবা প্রোফাইল URL দিন। পোস্ট বা রিল লিংক নয়।';
   }
+  if (errorCode === 'IG_DP_NO_IMAGE' || lower.includes('default placeholder avatar')) {
+    return 'ইনস্টাগ্রাম এই অ্যাকাউন্টের জন্য আসল প্রোফাইল ছবি দেয়নি (ডিফল্ট অবতার এসেছে)। অ্যাকাউন্টটিতে ছবি না থাকতে পারে অথবা কুকিজ/প্রক্সি সীমিত হয়েছে।';
+  }
+  if (
+    errorCode === 'IG_DP_BACKEND_NOT_CONFIGURED' ||
+    errorCode === 'IG_DP_BACKEND_AUTH_ERROR' ||
+    errorCode === 'IG_DP_BACKEND_ROUTE_MISSING' ||
+    errorCode === 'IG_DP_BACKEND_UNREACHABLE'
+  ) {
+    return 'ব্যাকএন্ড সার্ভারের সাথে সংযোগ বা কনফিগারেশনে সমস্যা হয়েছে। অনুগ্রহ করে VPS ব্যাকএন্ড স্ট্যাটাস ও সেটিংস যাচাই করুন।';
+  }
   if (errorCode === 'IG_DP_TIMEOUT' || lower.includes('timed out')) {
     return 'প্রোফাইল পিকচার লোড হতে সময় বেশি লেগেছে। অনুগ্রহ করে আবার চেষ্টা করুন।';
   }
