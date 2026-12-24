@@ -23,7 +23,7 @@ Standalone FastAPI + `yt-dlp` + `FFmpeg` service for extracting and muxing media
    - `YTDLP_COOKIES_B64` *(optional)*: Base64-encoded `cookies.txt` if needed.
 3. Verify `https://savevibe-api.go.altare.global/health` returns `"ffmpeg_installed": true`, `"node_installed": true`, and `"youtube_enabled": true`.
 
-### Option 2: Self-Hosted Docker VPS
+### Options 2: Self-Hosted Docker VPS
 Copy all files inside `/ytdlp-backend` to a separate GitHub repo or VPS and run:
 
 ```bash
