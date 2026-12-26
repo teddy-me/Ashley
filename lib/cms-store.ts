@@ -7,13 +7,18 @@ import {
   CmsDownloadLogRecord,
   CmsGlobalSettingsRecord,
   CmsLanguageRecord,
+  CmsManagedSubpageSlug,
   CmsPageContentRecord,
   CmsPageSlug,
+  CmsPageVisibilityRecord,
   CmsPlatformConfigRecord,
   CmsPlatformKey,
   DashboardMetricsResponse,
+  MANAGED_SUBPAGE_SLUGS,
   PAGE_SLUGS,
   PLATFORM_KEYS,
+  PageVisibilityMap,
+  PageVisibilityStatus,
   sanitizeBlogSlug,
 } from './cms-types';
 import {
@@ -22,8 +27,10 @@ import {
   buildDefaultGlobalSettings,
   buildDefaultLanguages,
   buildDefaultPageContent,
+  buildDefaultPageVisibility,
   buildDefaultPlatformConfigs,
 } from './cms-defaults';
+import { getDefaultPageVisibilityStatus } from './page-visibility';
 import { getPrismaClient } from './prisma';
 
 const BUNDLED_DATA_DIR = path.resolve(process.cwd(), '.savevibe-data');
@@ -45,6 +52,7 @@ interface FileStoreSchema {
   globalSettings: CmsGlobalSettingsRecord;
   downloadLogs: CmsDownloadLogRecord[];
   blogPosts: CmsBlogPostRecord[];
+  pageVisibility: CmsPageVisibilityRecord[];
 }
 
 declare global {
@@ -59,6 +67,7 @@ function buildInitialStore(): FileStoreSchema {
     globalSettings: buildDefaultGlobalSettings(),
     downloadLogs: [],
     blogPosts: buildDefaultBlogPosts(),
+    pageVisibility: buildDefaultPageVisibility(),
   };
 }
 
@@ -68,6 +77,24 @@ function normalizeParsedStore(raw: string): FileStoreSchema {
   const storedPlatforms = Array.isArray(parsed.platformConfigs) ? parsed.platformConfigs : [];
   const platformMap = new Map(storedPlatforms.map((p) => [p.platform, p]));
   const mergedPlatforms = defaultPlatforms.map((def) => platformMap.get(def.platform) || def);
+
+  const defaultVisibility = buildDefaultPageVisibility();
+  const storedVisibility = Array.isArray(parsed.pageVisibility) ? parsed.pageVisibility : [];
+  const visibilityMap = new Map(storedVisibility.map((v) => [v.pageSlug, v]));
+  const mergedVisibility: CmsPageVisibilityRecord[] = defaultVisibility.map((def) => {
+    const found = visibilityMap.get(def.pageSlug);
+    if (
+      found &&
+      (found.status === 'active' || found.status === 'paused' || found.status === 'draft')
+    ) {
+      return {
+        pageSlug: def.pageSlug,
+        status: found.status,
+        updatedAt: found.updatedAt || def.updatedAt,
+      };
+    }
+    return def;
+  });
 
   const defaultContents = buildAllDefaultContents();
   const storedContents =
@@ -92,6 +119,7 @@ function normalizeParsedStore(raw: string): FileStoreSchema {
     globalSettings: parsed.globalSettings || buildDefaultGlobalSettings(),
     downloadLogs: Array.isArray(parsed.downloadLogs) ? parsed.downloadLogs : [],
     blogPosts: Array.isArray(parsed.blogPosts) ? parsed.blogPosts : buildDefaultBlogPosts(),
+    pageVisibility: mergedVisibility,
   };
 }
 
@@ -163,6 +191,7 @@ export function revalidateCmsCache(extraPaths: string[] = []) {
   revalidateTag('cms-blogs');
   revalidateTag('platform-settings');
   revalidateTag('global-settings');
+  revalidateTag('page-visibility');
 
   revalidatePath('/', 'layout');
   revalidatePath('/blog', 'layout');
@@ -1455,3 +1484,152 @@ export async function deleteBlogPost(id: string): Promise<void> {
   revalidateCmsCache(buildBlogRevalidatePaths(target.languageCode, target.slug));
 }
 
+// ---------- Page Visibility Management ----------
+function mergePageVisibilityRecords(
+  stored: Array<{ pageSlug: string; status: string; updatedAt: Date | string }>
+): CmsPageVisibilityRecord[] {
+  const map = new Map(stored.map((r) => [r.pageSlug, r]));
+  const defaults = buildDefaultPageVisibility();
+  return defaults.map((def) => {
+    const found = map.get(def.pageSlug);
+    if (
+      found &&
+      (found.status === 'active' || found.status === 'paused' || found.status === 'draft')
+    ) {
+      return {
+        pageSlug: def.pageSlug,
+        status: found.status as PageVisibilityStatus,
+        updatedAt:
+          found.updatedAt instanceof Date
+            ? found.updatedAt.toISOString()
+            : found.updatedAt || def.updatedAt,
+      };
+    }
+    return def;
+  });
+}
+
+export async function listPageVisibility(): Promise<CmsPageVisibilityRecord[]> {
+  const prisma = getPrismaClient();
+  if (prisma) {
+    try {
+      const rows = await prisma.pageVisibility.findMany();
+      return mergePageVisibilityRecords(rows);
+    } catch (error) {
+      console.error('Prisma listPageVisibility fallback:', error);
+    }
+  }
+  return mergePageVisibilityRecords(ensureStoreFile().pageVisibility);
+}
+
+export async function getPageVisibilityMap(): Promise<PageVisibilityMap> {
+  const records = await listPageVisibility();
+  const map = {} as PageVisibilityMap;
+  for (const slug of MANAGED_SUBPAGE_SLUGS) {
+    map[slug] = getDefaultPageVisibilityStatus(slug);
+  }
+  for (const rec of records) {
+    map[rec.pageSlug] = rec.status;
+  }
+  return map;
+}
+
+export async function getPageVisibilityStatus(
+  pageSlug: CmsManagedSubpageSlug
+): Promise<PageVisibilityStatus> {
+  const map = await getPageVisibilityMap();
+  return map[pageSlug] ?? getDefaultPageVisibilityStatus(pageSlug);
+}
+
+export async function updatePageVisibility(input: {
+  pageSlug: CmsManagedSubpageSlug;
+  status: PageVisibilityStatus;
+}): Promise<CmsPageVisibilityRecord> {
+  const prisma = getPrismaClient();
+  const extraPaths = [`/${input.pageSlug}`, `/bn/${input.pageSlug}`];
+
+  if (prisma) {
+    try {
+      const saved = await prisma.pageVisibility.upsert({
+        where: { pageSlug: input.pageSlug },
+        update: { status: input.status },
+        create: { pageSlug: input.pageSlug, status: input.status },
+      });
+      revalidateCmsCache(extraPaths);
+      return {
+        pageSlug: saved.pageSlug as CmsManagedSubpageSlug,
+        status: saved.status as PageVisibilityStatus,
+        updatedAt: saved.updatedAt.toISOString(),
+      };
+    } catch (error) {
+      if ((error as { code?: string } | null)?.code !== 'P2021') {
+        throw error;
+      }
+      console.error('Prisma updatePageVisibility table missing, falling back to file store:', error);
+    }
+  }
+
+  const store = ensureStoreFile();
+  const now = new Date().toISOString();
+  const idx = store.pageVisibility.findIndex((r) => r.pageSlug === input.pageSlug);
+  const updated: CmsPageVisibilityRecord = {
+    pageSlug: input.pageSlug,
+    status: input.status,
+    updatedAt: now,
+  };
+  if (idx >= 0) {
+    store.pageVisibility[idx] = updated;
+  } else {
+    store.pageVisibility.push(updated);
+  }
+  writeStoreFile(store);
+  revalidateCmsCache(extraPaths);
+  return updated;
+}
+
+export async function bulkUpdatePageVisibility(
+  updates: Array<{ pageSlug: CmsManagedSubpageSlug; status: PageVisibilityStatus }>
+): Promise<CmsPageVisibilityRecord[]> {
+  const prisma = getPrismaClient();
+  const extraPaths = updates.flatMap((u) => [`/${u.pageSlug}`, `/bn/${u.pageSlug}`]);
+
+  if (prisma) {
+    try {
+      await prisma.$transaction(
+        updates.map((u) =>
+          prisma.pageVisibility.upsert({
+            where: { pageSlug: u.pageSlug },
+            update: { status: u.status },
+            create: { pageSlug: u.pageSlug, status: u.status },
+          })
+        )
+      );
+      revalidateCmsCache(extraPaths);
+      return listPageVisibility();
+    } catch (error) {
+      if ((error as { code?: string } | null)?.code !== 'P2021') {
+        throw error;
+      }
+      console.error('Prisma bulkUpdatePageVisibility table missing, falling back to file store:', error);
+    }
+  }
+
+  const store = ensureStoreFile();
+  const now = new Date().toISOString();
+  for (const u of updates) {
+    const idx = store.pageVisibility.findIndex((r) => r.pageSlug === u.pageSlug);
+    const updated: CmsPageVisibilityRecord = {
+      pageSlug: u.pageSlug,
+      status: u.status,
+      updatedAt: now,
+    };
+    if (idx >= 0) {
+      store.pageVisibility[idx] = updated;
+    } else {
+      store.pageVisibility.push(updated);
+    }
+  }
+  writeStoreFile(store);
+  revalidateCmsCache(extraPaths);
+  return mergePageVisibilityRecords(store.pageVisibility);
+}

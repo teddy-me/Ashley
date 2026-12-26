@@ -25,8 +25,8 @@ import {
 } from '@/lib/i18n';
 import type { CmsLanguageRecord } from '@/lib/cms-types';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
-import { useSiteLanguages } from '@/components/ActiveLanguagesProvider';
-import { isYouTubeDownloaderEnabled } from '@/lib/feature-flags';
+import { usePageVisibility, useSiteLanguages } from '@/components/ActiveLanguagesProvider';
+import { isSubpageVisibleInNav } from '@/lib/page-visibility';
 
 const TikTokIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor">
@@ -68,6 +68,7 @@ export const Header: React.FC<HeaderProps> = ({
   });
   const pathname = usePathname();
   const siteLangContext = useSiteLanguages();
+  const pageVisibility = usePageVisibility();
 
   const resolvedLocale: Locale = locale || getLocaleFromPathname(pathname);
   const resolvedSiteName = siteName || siteLangContext?.siteName || 'Save Vibe';
@@ -155,7 +156,8 @@ export const Header: React.FC<HeaderProps> = ({
     };
   }, [isMenuOpen]);
 
-  const youtubeEnabled = isYouTubeDownloaderEnabled();
+  const isItemVisible = (id: string) =>
+    id === 'blog' ? true : isSubpageVisibleInNav(pageVisibility, id);
 
   // Desktop Menu Items
   const desktopMenuItems = [
@@ -169,20 +171,16 @@ export const Header: React.FC<HeaderProps> = ({
       activeBorder: 'border-[#1877F2]',
       activeBg: 'bg-blue-50/80 text-[#1877F2]',
     },
-    ...(youtubeEnabled
-      ? [
-          {
-            id: 'youtube' as PlatformType,
-            label: isBn ? 'ইউটিউব' : 'YouTube',
-            title: isBn ? 'ইউটিউব ভিডিও ডাউনলোডার' : 'YouTube Video Downloader',
-            path: getLocalizedPath(PLATFORMS.youtube.path, resolvedLocale),
-            icon: Youtube,
-            colorClass: 'text-red-600',
-            activeBorder: 'border-red-600',
-            activeBg: 'bg-red-50/80 text-red-600',
-          },
-        ]
-      : []),
+    {
+      id: 'youtube' as PlatformType,
+      label: isBn ? 'ইউটিউব' : 'YouTube',
+      title: isBn ? 'ইউটিউব ভিডিও ডাউনলোডার' : 'YouTube Video Downloader',
+      path: getLocalizedPath(PLATFORMS.youtube.path, resolvedLocale),
+      icon: Youtube,
+      colorClass: 'text-red-600',
+      activeBorder: 'border-red-600',
+      activeBg: 'bg-red-50/80 text-red-600',
+    },
     {
       id: 'instagram' as PlatformType,
       label: isBn ? 'ইনস্টাগ্রাম' : 'Instagram',
@@ -233,7 +231,7 @@ export const Header: React.FC<HeaderProps> = ({
       activeBorder: 'border-[#1877F2]',
       activeBg: 'bg-blue-50/80 text-[#1877F2]',
     },
-  ];
+  ].filter((item) => isItemVisible(item.id));
 
   // Slide-out Sidebar Accordion Categories
   const sidebarCategories = [
@@ -241,18 +239,14 @@ export const Header: React.FC<HeaderProps> = ({
       id: 'downloaders',
       title: isBn ? 'ডাউনলোডার' : 'Downloaders',
       items: [
-        ...(youtubeEnabled
-          ? [
-              {
-                id: 'youtube' as PlatformType,
-                label: isBn ? 'ইউটিউব ডাউনলোডার' : 'YouTube Downloader',
-                path: getLocalizedPath(PLATFORMS.youtube.path, resolvedLocale),
-                dotColorClass: 'bg-red-600',
-                activeTextClass: 'text-red-600',
-                activeBgClass: 'bg-red-50/90',
-              },
-            ]
-          : []),
+        {
+          id: 'youtube' as PlatformType,
+          label: isBn ? 'ইউটিউব ডাউনলোডার' : 'YouTube Downloader',
+          path: getLocalizedPath(PLATFORMS.youtube.path, resolvedLocale),
+          dotColorClass: 'bg-red-600',
+          activeTextClass: 'text-red-600',
+          activeBgClass: 'bg-red-50/90',
+        },
         {
           id: 'facebook' as PlatformType,
           label: isBn ? 'ফেসবুক ডাউনলোডার' : 'Facebook Downloader',
@@ -349,7 +343,12 @@ export const Header: React.FC<HeaderProps> = ({
         },
       ],
     },
-  ];
+  ]
+    .map((cat) => ({
+      ...cat,
+      items: cat.items.filter((item) => isItemVisible(item.id)),
+    }))
+    .filter((cat) => cat.items.length > 0);
 
   const toggleCategory = (categoryId: string) => {
     setOpenCategories((prev) => ({

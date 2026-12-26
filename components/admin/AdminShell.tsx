@@ -16,6 +16,7 @@ import {
   Menu,
   X,
   Check,
+  Eye,
 } from 'lucide-react';
 import type { AdminSessionUser } from '@/lib/admin-auth';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
@@ -27,6 +28,7 @@ interface AdminShellProps {
 
 const NAV_ITEMS = [
   { href: '/admin', label: 'Overview', icon: LayoutDashboard, exact: true },
+  { href: '/admin/pages', label: 'Page Visibility', icon: Eye, exact: false },
   { href: '/admin/languages', label: 'Languages & SEO', icon: Languages, exact: false },
   { href: '/admin/content', label: 'Content & FAQ', icon: FileEdit, exact: false },
   { href: '/admin/blogs', label: 'Blog Posts', icon: Newspaper, exact: false },

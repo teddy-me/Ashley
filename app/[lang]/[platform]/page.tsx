@@ -14,7 +14,6 @@ import { AudiomackPageClient } from '@/components/AudiomackPageClient';
 import { TranscriptPageClient } from '@/components/TranscriptPageClient';
 import type { CmsPageSlug } from '@/lib/cms-types';
 import type { PagePlatform } from '@/lib/platforms';
-import { isYouTubeDownloaderEnabled } from '@/lib/feature-flags';
 
 const VALID_SUBPAGES: ReadonlyArray<Exclude<CmsPageSlug, 'home'>> = [
   'facebook',
@@ -37,11 +36,6 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { lang, platform } = await params;
   const slug = platform.toLowerCase();
-  if (slug === 'youtube' && !isYouTubeDownloaderEnabled()) {
-    return {
-      robots: { index: false, follow: false },
-    };
-  }
   if (!VALID_SUBPAGES.includes(slug as Exclude<CmsPageSlug, 'home'>)) {
     return {};
   }
@@ -57,16 +51,20 @@ export default async function DynamicLangPlatformPage({
   const code = lang.toLowerCase();
   const slug = platform.toLowerCase();
 
-  if (slug === 'youtube' && !isYouTubeDownloaderEnabled()) {
-    notFound();
-  }
-
   if (!VALID_SUBPAGES.includes(slug as Exclude<CmsPageSlug, 'home'>)) {
     notFound();
   }
 
   const typedSlug = slug as Exclude<CmsPageSlug, 'home'>;
-  const { content, activeLanguages, siteName } = await getPublicPageBootstrap(code, typedSlug);
+  const { content, activeLanguages, siteName, pageStatus } = await getPublicPageBootstrap(
+    code,
+    typedSlug
+  );
+
+  if (pageStatus === 'draft') {
+    notFound();
+  }
+
   const schemas = buildCmsJsonLdSchemas(content, siteName);
 
   return (
@@ -79,13 +77,14 @@ export default async function DynamicLangPlatformPage({
         />
       ))}
       {typedSlug === 'youtube-transcript' ? (
-        <TranscriptPageClient locale={code} />
+        <TranscriptPageClient locale={code} pageStatus={pageStatus} />
       ) : typedSlug === 'instagram-photo-download' ? (
         <InstagramPhotoPageClient
           locale={code}
           cmsContent={content}
           activeLanguages={activeLanguages}
           siteName={siteName}
+          pageStatus={pageStatus}
         />
       ) : typedSlug === 'instagram-story-downloader' ? (
         <InstagramStoryPageClient
@@ -93,6 +92,7 @@ export default async function DynamicLangPlatformPage({
           cmsContent={content}
           activeLanguages={activeLanguages}
           siteName={siteName}
+          pageStatus={pageStatus}
         />
       ) : typedSlug === 'instagram-dp-downloader' ? (
         <InstagramDpPageClient
@@ -100,6 +100,7 @@ export default async function DynamicLangPlatformPage({
           cmsContent={content}
           activeLanguages={activeLanguages}
           siteName={siteName}
+          pageStatus={pageStatus}
         />
       ) : typedSlug === 'audiomack-downloader' ? (
         <AudiomackPageClient
@@ -107,6 +108,7 @@ export default async function DynamicLangPlatformPage({
           cmsContent={content}
           activeLanguages={activeLanguages}
           siteName={siteName}
+          pageStatus={pageStatus}
         />
       ) : (
         <PlatformPageClient
@@ -115,6 +117,7 @@ export default async function DynamicLangPlatformPage({
           cmsContent={content}
           activeLanguages={activeLanguages}
           siteName={siteName}
+          pageStatus={pageStatus}
         />
       )}
     </>

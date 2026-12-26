@@ -3,14 +3,20 @@
 import React, { useState, useEffect } from 'react';
 import { Header } from '@/components/Header';
 import { VideoFetcher } from '@/components/VideoFetcher';
+import { PausedToolNotice } from '@/components/PausedToolNotice';
 import { FeaturesGrid } from '@/components/FeaturesGrid';
 import { FaqSection } from '@/components/FaqSection';
 import { Footer } from '@/components/Footer';
 import { PrivacyTermsModal, ModalType } from '@/components/PrivacyTermsModal';
 import { VideoData } from '@/components/ResultCard';
-import { PagePlatform, getPlatformConfig } from '@/lib/platforms';
+import { PagePlatform } from '@/lib/platforms';
+import { getLocalizedPlatformConfig } from '@/lib/platforms-bn';
 import type { Locale } from '@/lib/i18n';
-import type { CmsLanguageRecord, CmsPageContentRecord } from '@/lib/cms-types';
+import type {
+  CmsLanguageRecord,
+  CmsPageContentRecord,
+  PageVisibilityStatus,
+} from '@/lib/cms-types';
 
 interface PlatformPageClientProps {
   platform: PagePlatform;
@@ -18,6 +24,7 @@ interface PlatformPageClientProps {
   cmsContent?: CmsPageContentRecord;
   activeLanguages?: CmsLanguageRecord[];
   siteName?: string;
+  pageStatus?: PageVisibilityStatus;
 }
 
 export function PlatformPageClient({
@@ -26,6 +33,7 @@ export function PlatformPageClient({
   cmsContent,
   activeLanguages,
   siteName = 'Save Vibe',
+  pageStatus = 'active',
 }: PlatformPageClientProps) {
   const [activeLegalModal, setActiveLegalModal] = useState<ModalType>(null);
   const [_historyItems, setHistoryItems] = useState<VideoData[]>(() => {
@@ -59,7 +67,9 @@ export function PlatformPageClient({
     setDownloadsCount((prev) => prev + 1);
   };
 
-  const platformConfig = getPlatformConfig(platform);
+  const platformConfig = getLocalizedPlatformConfig(platform, locale === 'bn' ? 'bn' : 'en');
+  const heroTitle = cmsContent?.heroTitle || platformConfig.heroTitle;
+  const heroSubtitle = cmsContent?.heroSubtitle || platformConfig.heroSubtitle;
 
   return (
     <div
@@ -78,13 +88,21 @@ export function PlatformPageClient({
         {/* Theme-colored top fade blending seamlessly into white */}
         <div aria-hidden="true" className="hero-top-fade" />
 
-        <VideoFetcher
-          platform={platform}
-          locale={locale}
-          cmsContent={cmsContent}
-          onRecordDownload={handleRecordDownload}
-          onAddHistory={handleAddHistory}
-        />
+        {pageStatus === 'paused' ? (
+          <PausedToolNotice
+            title={heroTitle}
+            subtitle={heroSubtitle}
+            isBn={locale === 'bn'}
+          />
+        ) : (
+          <VideoFetcher
+            platform={platform}
+            locale={locale}
+            cmsContent={cmsContent}
+            onRecordDownload={handleRecordDownload}
+            onAddHistory={handleAddHistory}
+          />
+        )}
 
         {/* 1. How to Videos (Step-by-Step Guide) */}
         <FaqSection

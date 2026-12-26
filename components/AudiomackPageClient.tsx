@@ -3,19 +3,25 @@
 import React, { useEffect, useState } from 'react';
 import { Header } from '@/components/Header';
 import { AudiomackFetcher } from '@/components/AudiomackFetcher';
+import { PausedToolNotice } from '@/components/PausedToolNotice';
 import { FeaturesGrid } from '@/components/FeaturesGrid';
 import { FaqSection } from '@/components/FaqSection';
 import { Footer } from '@/components/Footer';
 import { PrivacyTermsModal, ModalType } from '@/components/PrivacyTermsModal';
-import { getPlatformConfig } from '@/lib/platforms';
+import { getLocalizedPlatformConfig } from '@/lib/platforms-bn';
 import type { Locale } from '@/lib/i18n';
-import type { CmsLanguageRecord, CmsPageContentRecord } from '@/lib/cms-types';
+import type {
+  CmsLanguageRecord,
+  CmsPageContentRecord,
+  PageVisibilityStatus,
+} from '@/lib/cms-types';
 
 interface AudiomackPageClientProps {
   locale?: Locale;
   cmsContent?: CmsPageContentRecord;
   activeLanguages?: CmsLanguageRecord[];
   siteName?: string;
+  pageStatus?: PageVisibilityStatus;
 }
 
 export function AudiomackPageClient({
@@ -23,6 +29,7 @@ export function AudiomackPageClient({
   cmsContent,
   activeLanguages,
   siteName = 'Save Vibe',
+  pageStatus = 'active',
 }: AudiomackPageClientProps) {
   const [activeLegalModal, setActiveLegalModal] = useState<ModalType>(null);
   const [downloadsCount, setDownloadsCount] = useState(0);
@@ -36,7 +43,9 @@ export function AudiomackPageClient({
   };
 
   const platform = 'audiomack-downloader' as const;
-  const platformConfig = getPlatformConfig(platform);
+  const platformConfig = getLocalizedPlatformConfig(platform, locale === 'bn' ? 'bn' : 'en');
+  const heroTitle = cmsContent?.heroTitle || platformConfig.heroTitle;
+  const heroSubtitle = cmsContent?.heroSubtitle || platformConfig.heroSubtitle;
 
   return (
     <div
@@ -52,11 +61,19 @@ export function AudiomackPageClient({
       <main className="relative flex-1 flex flex-col justify-start items-center w-full">
         <div aria-hidden="true" className="hero-top-fade" />
 
-        <AudiomackFetcher
-          locale={locale}
-          cmsContent={cmsContent}
-          onRecordDownload={handleRecordDownload}
-        />
+        {pageStatus === 'paused' ? (
+          <PausedToolNotice
+            title={heroTitle}
+            subtitle={heroSubtitle}
+            isBn={locale === 'bn'}
+          />
+        ) : (
+          <AudiomackFetcher
+            locale={locale}
+            cmsContent={cmsContent}
+            onRecordDownload={handleRecordDownload}
+          />
+        )}
 
         <FaqSection
           platform={platform}

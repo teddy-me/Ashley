@@ -5,7 +5,11 @@ import {
   verifyDownloadUrlSignature,
 } from '@/lib/download-token';
 import { checkRateLimit } from '@/lib/rate-limit';
-import { isYouTubeDownloaderEnabled } from '@/lib/feature-flags';
+import { getPageVisibilityMap } from '@/lib/cms-store';
+import {
+  DRAFT_UNAVAILABLE_MESSAGE,
+  PAUSED_MAINTENANCE_MESSAGE,
+} from '@/lib/page-visibility';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -113,23 +117,61 @@ async function validateDownloadParams(req: NextRequest) {
   const backendBaseUrl = getYtdlpBackendUrl();
   try {
     const parsedUrl = await assertSafeRemoteMediaUrl(rawUrl, backendBaseUrl);
-    if (!isYouTubeDownloaderEnabled()) {
-      const host = parsedUrl.hostname.toLowerCase();
-      if (
-        host.includes('youtube') ||
-        host.includes('youtu.be') ||
-        host.includes('googlevideo')
-      ) {
-        return {
-          error: makeDownloadErrorResponse(
-            req,
-            403,
-            'YouTube video downloads are currently unavailable.',
-            dl
-          ),
-        };
+    const visibility = await getPageVisibilityMap();
+    const host = parsedUrl.hostname.toLowerCase();
+
+    const checkStatus = (status: 'active' | 'paused' | 'draft') => {
+      if (status === 'active') return null;
+      return makeDownloadErrorResponse(
+        req,
+        status === 'paused' ? 503 : 403,
+        status === 'paused' ? PAUSED_MAINTENANCE_MESSAGE : DRAFT_UNAVAILABLE_MESSAGE,
+        dl
+      );
+    };
+
+    if (
+      host.includes('youtube') ||
+      host.includes('youtu.be') ||
+      host.includes('googlevideo')
+    ) {
+      const errResp = checkStatus(visibility.youtube);
+      if (errResp) return { error: errResp };
+    } else if (
+      host.includes('tiktok') ||
+      host.includes('tikwm') ||
+      host.includes('tiktokcdn')
+    ) {
+      const errResp = checkStatus(visibility.tiktok);
+      if (errResp) return { error: errResp };
+    } else if (
+      host.includes('redd.it') ||
+      host.includes('redditmedia') ||
+      host.includes('reddit.com')
+    ) {
+      const errResp = checkStatus(visibility.reddit);
+      if (errResp) return { error: errResp };
+    } else if (host.includes('audiomack')) {
+      const errResp = checkStatus(visibility['audiomack-downloader']);
+      if (errResp) return { error: errResp };
+    } else if (host.includes('fbcdn') || host.includes('facebook.com')) {
+      const errResp = checkStatus(visibility.facebook);
+      if (errResp) return { error: errResp };
+    } else if (host.includes('cdninstagram') || host.includes('instagram.com')) {
+      const igStatuses = [
+        visibility.instagram,
+        visibility['insta-audio'],
+        visibility['instagram-photo-download'],
+        visibility['instagram-story-downloader'],
+        visibility['instagram-dp-downloader'],
+      ];
+      if (igStatuses.every((s) => s !== 'active')) {
+        const status = igStatuses.includes('paused') ? 'paused' : 'draft';
+        const errResp = checkStatus(status);
+        if (errResp) return { error: errResp };
       }
     }
+
     return { parsedUrl, rawFilename, dl, backendBaseUrl };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Access to media URL is blocked.';

@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import {
   buildCmsJsonLdSchemas,
   generateCmsPageMetadata,
@@ -12,7 +13,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function YouTubeTranscriptPage() {
-  const { content, siteName } = await getPublicPageBootstrap('en', 'youtube-transcript');
+  const { content, siteName, pageStatus } = await getPublicPageBootstrap(
+    'en',
+    'youtube-transcript'
+  );
+  if (pageStatus === 'draft') notFound();
   const schemas = buildCmsJsonLdSchemas(content, siteName);
 
   return (
@@ -24,7 +29,7 @@ export default async function YouTubeTranscriptPage() {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
         />
       ))}
-      <TranscriptPageClient locale="en" />
+      <TranscriptPageClient locale="en" pageStatus={pageStatus} />
     </>
   );
 }

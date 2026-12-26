@@ -17,6 +17,33 @@ export const PAGE_SLUGS = [
 
 export type CmsPageSlug = (typeof PAGE_SLUGS)[number];
 
+export const MANAGED_SUBPAGE_SLUGS = [
+  'facebook',
+  'youtube',
+  'instagram',
+  'insta-audio',
+  'instagram-photo-download',
+  'instagram-story-downloader',
+  'instagram-dp-downloader',
+  'audiomack-downloader',
+  'tiktok',
+  'reddit',
+  'youtube-transcript',
+] as const;
+
+export type CmsManagedSubpageSlug = (typeof MANAGED_SUBPAGE_SLUGS)[number];
+
+export const PAGE_VISIBILITY_STATUSES = ['active', 'paused', 'draft'] as const;
+export type PageVisibilityStatus = (typeof PAGE_VISIBILITY_STATUSES)[number];
+
+export interface CmsPageVisibilityRecord {
+  pageSlug: CmsManagedSubpageSlug;
+  status: PageVisibilityStatus;
+  updatedAt: string;
+}
+
+export type PageVisibilityMap = Record<CmsManagedSubpageSlug, PageVisibilityStatus>;
+
 export const PLATFORM_KEYS = ['facebook', 'youtube', 'instagram', 'tiktok', 'reddit'] as const;
 export type CmsPlatformKey = (typeof PLATFORM_KEYS)[number];
 
@@ -326,3 +353,11 @@ export const blogPostUpdateSchema = z.object({
   isPublished: z.boolean().optional(),
 });
 
+export const pageVisibilityUpdateSchema = z.object({
+  pageSlug: z.enum(MANAGED_SUBPAGE_SLUGS),
+  status: z.enum(PAGE_VISIBILITY_STATUSES),
+});
+
+export const pageVisibilityBulkUpdateSchema = z.object({
+  updates: z.array(pageVisibilityUpdateSchema).min(1).max(MANAGED_SUBPAGE_SLUGS.length),
+});

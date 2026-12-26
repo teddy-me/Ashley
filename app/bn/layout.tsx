@@ -9,7 +9,13 @@ import {
   extractVerificationMeta,
   getMetadataBase,
 } from '@/lib/seo-data';
-import { getActiveLanguagesCached, getGlobalSettingsCached } from '@/lib/cms-store';
+import {
+  getActiveLanguagesCached,
+  getGlobalSettingsCached,
+  getPageVisibilityMap,
+} from '@/lib/cms-store';
+
+export const dynamic = 'force-dynamic';
 import { MaintenanceView } from '@/components/MaintenanceView';
 import { CustomScriptInjector } from '@/components/CustomScriptInjector';
 import { ActiveLanguagesProvider } from '@/components/ActiveLanguagesProvider';
@@ -86,9 +92,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function BnRootLayout({ children }: { children: React.ReactNode }) {
-  const [globalSettings, activeLanguages] = await Promise.all([
+  const [globalSettings, activeLanguages, pageVisibility] = await Promise.all([
     getGlobalSettingsCached(),
     getActiveLanguagesCached(),
+    getPageVisibilityMap(),
   ]);
 
   const isBnActive = activeLanguages.some((l) => l.code === 'bn');
@@ -119,6 +126,7 @@ export default async function BnRootLayout({ children }: { children: React.React
           <ActiveLanguagesProvider
             activeLanguages={activeLanguages}
             siteName={globalSettings.siteName}
+            pageVisibility={pageVisibility}
           >
             {children}
           </ActiveLanguagesProvider>

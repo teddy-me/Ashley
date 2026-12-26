@@ -10,7 +10,8 @@ import { PagePlatform } from '@/lib/platforms';
 import { getLocalizedPlatformConfig } from '@/lib/platforms-bn';
 import { Locale, getLocalizedPath } from '@/lib/i18n';
 import type { CmsPageContentRecord } from '@/lib/cms-types';
-import { isYouTubeDownloaderEnabled } from '@/lib/feature-flags';
+import { usePageVisibility } from '@/components/ActiveLanguagesProvider';
+import { isSubpageVisibleInNav } from '@/lib/page-visibility';
 
 interface VideoFetcherProps {
   platform?: PagePlatform;
@@ -49,6 +50,7 @@ export const VideoFetcher: React.FC<VideoFetcherProps> = ({
   onAddHistory,
 }) => {
   const isBn = locale === 'bn';
+  const pageVisibility = usePageVisibility();
   const baseConfig = getLocalizedPlatformConfig(platform, locale === 'bn' ? 'bn' : 'en');
   const platformConfig = cmsContent
     ? {
@@ -87,7 +89,7 @@ export const VideoFetcher: React.FC<VideoFetcherProps> = ({
     const isAudioOnlyPage = platformConfig.id === 'insta-audio';
 
     if (!linkToFetch) {
-      const youtubeEnabled = isYouTubeDownloaderEnabled();
+      const youtubeEnabled = isSubpageVisibleInNav(pageVisibility, 'youtube');
       setErrorMessage(
         isBn
           ? platform === 'home'

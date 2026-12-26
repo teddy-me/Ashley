@@ -3,7 +3,13 @@ import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import '../globals.css';
 import { BRAND_ICONS, extractVerificationMeta, getMetadataBase } from '@/lib/seo-data';
-import { getActiveLanguagesCached, getGlobalSettingsCached } from '@/lib/cms-store';
+import {
+  getActiveLanguagesCached,
+  getGlobalSettingsCached,
+  getPageVisibilityMap,
+} from '@/lib/cms-store';
+
+export const dynamic = 'force-dynamic';
 import { MaintenanceView } from '@/components/MaintenanceView';
 import { CustomScriptInjector } from '@/components/CustomScriptInjector';
 import { ActiveLanguagesProvider } from '@/components/ActiveLanguagesProvider';
@@ -58,9 +64,10 @@ export default async function DynamicLangLayout({
     notFound();
   }
 
-  const [activeLanguages, globalSettings] = await Promise.all([
+  const [activeLanguages, globalSettings, pageVisibility] = await Promise.all([
     getActiveLanguagesCached(),
     getGlobalSettingsCached(),
+    getPageVisibilityMap(),
   ]);
 
   const langRecord = activeLanguages.find((l) => l.code === code);
@@ -91,6 +98,7 @@ export default async function DynamicLangLayout({
           <ActiveLanguagesProvider
             activeLanguages={activeLanguages}
             siteName={globalSettings.siteName}
+            pageVisibility={pageVisibility}
           >
             {children}
           </ActiveLanguagesProvider>

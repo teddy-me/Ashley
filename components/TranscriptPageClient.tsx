@@ -13,20 +13,28 @@ import {
 } from 'lucide-react';
 import { Header } from '@/components/Header';
 import { TranscriptWorkspace } from '@/components/TranscriptWorkspace';
+import { PausedToolNotice } from '@/components/PausedToolNotice';
 import { Footer } from '@/components/Footer';
 import { PrivacyTermsModal, ModalType } from '@/components/PrivacyTermsModal';
 import { TRANSCRIPT_SEO, getLocalizedTranscriptSeo } from '@/lib/seo-data';
 import { Locale, getLocalizedPath } from '@/lib/i18n';
-import { isYouTubeDownloaderEnabled } from '@/lib/feature-flags';
+import { usePageVisibility } from '@/components/ActiveLanguagesProvider';
+import { isSubpageVisibleInNav } from '@/lib/page-visibility';
+import type { PageVisibilityStatus } from '@/lib/cms-types';
 
 interface TranscriptPageClientProps {
   locale?: Locale;
+  pageStatus?: PageVisibilityStatus;
 }
 
-export function TranscriptPageClient({ locale = 'en' }: TranscriptPageClientProps) {
+export function TranscriptPageClient({
+  locale = 'en',
+  pageStatus = 'active',
+}: TranscriptPageClientProps) {
   const isBn = locale === 'bn';
   const seo = getLocalizedTranscriptSeo(locale);
   const bnSeo = isBn && 'troubleshooting' in seo ? seo : null;
+  const pageVisibility = usePageVisibility();
   const [activeLegalModal, setActiveLegalModal] = useState<ModalType>(null);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
 
@@ -42,7 +50,23 @@ export function TranscriptPageClient({ locale = 'en' }: TranscriptPageClientProp
         {/* Theme-colored top fade blending seamlessly into white */}
         <div aria-hidden="true" className="hero-top-fade" />
 
-        <TranscriptWorkspace locale={locale} />
+        {pageStatus === 'paused' ? (
+          <PausedToolNotice
+            title={
+              isBn
+                ? 'ইউটিউব ভিডিও ট্রান্সক্রিপ্ট ও সাবটাইটেল ডাউনলোডার'
+                : 'YouTube Transcript & Subtitle Downloader'
+            }
+            subtitle={
+              isBn
+                ? 'যেকোনো পাবলিক ইউটিউব ভিডিও বা শর্টস থেকে টাইমস্ট্যাম্পসহ ট্রান্সক্রিপ্ট বের করুন, ৪০+ ভাষায় অনুবাদ করুন এবং TXT, SRT, VTT, PDF বা CSV ফরম্যাটে সেভ করুন।'
+                : 'Extract time-synced transcripts from any public YouTube video or Short, translate into 40+ languages, and export as TXT, SRT, VTT, PDF, or CSV.'
+            }
+            isBn={isBn}
+          />
+        ) : (
+          <TranscriptWorkspace locale={locale} />
+        )}
 
         {/* Capabilities & Format Overview */}
         <section className="relative z-10 w-full max-w-3xl mx-auto px-4 py-12 border-t border-[#E5E5E5] space-y-10">
@@ -157,7 +181,7 @@ export function TranscriptPageClient({ locale = 'en' }: TranscriptPageClientProp
                 </p>
               </>
             )}
-            {isYouTubeDownloaderEnabled() && (
+            {isSubpageVisibleInNav(pageVisibility, 'youtube') && (
               <div className="pt-2">
                 <Link
                   href={getLocalizedPath('/youtube', locale)}

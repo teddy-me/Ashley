@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { checkPageApiAvailability } from '@/lib/page-visibility-guard';
 import { checkRateLimit } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
@@ -238,6 +239,9 @@ async function translateSegmentChunk(
 }
 
 export async function POST(req: NextRequest) {
+  const blocked = await checkPageApiAvailability('youtube-transcript');
+  if (blocked) return blocked;
+
   const rl = checkRateLimit(req, 'translate-transcript', 20, 60_000);
   if (!rl.allowed) {
     return NextResponse.json(

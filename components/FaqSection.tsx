@@ -7,7 +7,8 @@ import { getLocalizedPlatformConfig } from '@/lib/platforms-bn';
 import { getLocalizedSeoData } from '@/lib/seo-data';
 import type { Locale } from '@/lib/i18n';
 import type { CmsPageContentRecord } from '@/lib/cms-types';
-import { isYouTubeDownloaderEnabled } from '@/lib/feature-flags';
+import { usePageVisibility } from '@/components/ActiveLanguagesProvider';
+import { isSubpageVisibleInNav } from '@/lib/page-visibility';
 
 interface FaqSectionProps {
   platform: PagePlatform;
@@ -39,6 +40,8 @@ export const FaqSection: React.FC<FaqSectionProps> = ({
   const isInstaStory = platform === 'instagram-story-downloader';
   const isInstaDp = platform === 'instagram-dp-downloader';
   const isAudiomack = platform === 'audiomack-downloader';
+  const pageVisibility = usePageVisibility();
+  const youtubeEnabled = isSubpageVisibleInNav(pageVisibility, 'youtube');
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   const toggleFaq = (index: number) => {
@@ -93,7 +96,7 @@ export const FaqSection: React.FC<FaqSectionProps> = ({
         <p className="text-xs sm:text-sm text-slate-600 max-w-xl mx-auto mb-8">
           {isBn
             ? isHome
-              ? isYouTubeDownloaderEnabled()
+              ? youtubeEnabled
                 ? 'ফেসবুক, ইউটিউব, ইনস্টাগ্রাম, টিকটক ও রেডিটের পাবলিক ভিডিও HD কোয়ালিটিতে সেভ করতে নিচের ৩টি সহজ ধাপ অনুসরণ করুন।'
                 : 'ফেসবুক, ইনস্টাগ্রাম, টিকটক ও রেডিটের পাবলিক ভিডিও HD কোয়ালিটিতে সেভ করতে নিচের ৩টি সহজ ধাপ অনুসরণ করুন।'
               : isInstaAudio
@@ -108,7 +111,7 @@ export const FaqSection: React.FC<FaqSectionProps> = ({
               ? 'Audiomack গান, অ্যালবাম বা প্লেলিস্টের কভার আর্ট দেখতে, লাইভ শুনতে ও সর্বোচ্চ কোয়ালিটি MP3 সেভ করতে নিচের ৩টি ধাপ অনুসরণ করুন।'
               : `পাবলিক ${platformConfig.name} ভিডিও ও অডিও HD কোয়ালিটিতে সেভ করতে নিচের ৩টি সহজ ধাপ অনুসরণ করুন।`
             : isHome
-            ? isYouTubeDownloaderEnabled()
+            ? youtubeEnabled
               ? 'Follow these 3 simple steps to save public Facebook, YouTube, Instagram, TikTok, and Reddit videos in HD quality.'
               : 'Follow these 3 simple steps to save public Facebook, Instagram, TikTok, and Reddit videos in HD quality.'
             : isInstaAudio

@@ -4,10 +4,13 @@ import {
   CmsLanguageRecord,
   CmsPageContentRecord,
   CmsPageSlug,
+  CmsPageVisibilityRecord,
   CmsPlatformConfigRecord,
+  MANAGED_SUBPAGE_SLUGS,
   PAGE_SLUGS,
   PLATFORM_KEYS,
 } from './cms-types';
+import { getDefaultPageVisibilityStatus } from './page-visibility';
 import {
   HOME_PLATFORM_CONFIG,
   INSTA_AUDIO_PLATFORM_CONFIG,
@@ -261,3 +264,11 @@ Want to save short-form clips from other networks too? Try our [Instagram Reels 
   ];
 }
 
+export function buildDefaultPageVisibility(): CmsPageVisibilityRecord[] {
+  const now = new Date().toISOString();
+  return MANAGED_SUBPAGE_SLUGS.map((pageSlug) => ({
+    pageSlug,
+    status: getDefaultPageVisibilityStatus(pageSlug),
+    updatedAt: now,
+  }));
+}

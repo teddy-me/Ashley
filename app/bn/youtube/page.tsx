@@ -7,22 +7,17 @@ import {
   getPublicPageBootstrap,
 } from '@/lib/cms-seo';
 import { PlatformPageClient } from '@/components/PlatformPageClient';
-import { isYouTubeDownloaderEnabled } from '@/lib/feature-flags';
 
 export async function generateMetadata(): Promise<Metadata> {
-  if (!isYouTubeDownloaderEnabled()) {
-    return {
-      robots: { index: false, follow: false },
-    };
-  }
   return generateCmsPageMetadata('youtube', 'bn');
 }
 
 export default async function BnYoutubeDownloaderPage() {
-  if (!isYouTubeDownloaderEnabled()) {
-    notFound();
-  }
-  const { content, activeLanguages, siteName } = await getPublicPageBootstrap('bn', 'youtube');
+  const { content, activeLanguages, siteName, pageStatus } = await getPublicPageBootstrap(
+    'bn',
+    'youtube'
+  );
+  if (pageStatus === 'draft') notFound();
   const schemas = buildCmsJsonLdSchemas(content, siteName);
 
   return (
@@ -40,6 +35,7 @@ export default async function BnYoutubeDownloaderPage() {
         cmsContent={content}
         activeLanguages={activeLanguages}
         siteName={siteName}
+        pageStatus={pageStatus}
       />
     </>
   );

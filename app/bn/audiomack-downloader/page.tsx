@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import {
   buildCmsJsonLdSchemas,
   generateCmsPageMetadata,
@@ -12,10 +13,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function BnAudiomackDownloaderPage() {
-  const { content, activeLanguages, siteName } = await getPublicPageBootstrap(
+  const { content, activeLanguages, siteName, pageStatus } = await getPublicPageBootstrap(
     'bn',
     'audiomack-downloader'
   );
+  if (pageStatus === 'draft') notFound();
   const schemas = buildCmsJsonLdSchemas(content, siteName);
 
   return (
@@ -32,6 +34,7 @@ export default async function BnAudiomackDownloaderPage() {
         cmsContent={content}
         activeLanguages={activeLanguages}
         siteName={siteName}
+        pageStatus={pageStatus}
       />
     </>
   );

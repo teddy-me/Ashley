@@ -18,7 +18,8 @@ import { getLocalizedSeoData } from '@/lib/seo-data';
 import type { BanglaPlatformSeoConfig } from '@/lib/seo-data-bn';
 import { type Locale, getLocalizedPath } from '@/lib/i18n';
 import type { CmsPageContentRecord } from '@/lib/cms-types';
-import { isYouTubeDownloaderEnabled } from '@/lib/feature-flags';
+import { usePageVisibility } from '@/components/ActiveLanguagesProvider';
+import { isSubpageVisibleInNav } from '@/lib/page-visibility';
 
 interface FeaturesGridProps {
   platform?: PagePlatform;
@@ -34,6 +35,7 @@ export const FeaturesGrid: React.FC<FeaturesGridProps> = ({
   section = 'all',
 }) => {
   const isBn = locale === 'bn';
+  const pageVisibility = usePageVisibility();
   const platformConfig = getLocalizedPlatformConfig(platform, isBn ? 'bn' : 'en');
   const fallbackSeo = getLocalizedSeoData(platform, isBn ? 'bn' : 'en');
   const seoInfo = cmsContent
@@ -83,7 +85,6 @@ export const FeaturesGrid: React.FC<FeaturesGridProps> = ({
   const showTroubleshooting =
     (section === 'all' || section === 'troubleshooting') && hasTroubleshooting;
 
-  const youtubeEnabled = isYouTubeDownloaderEnabled();
   const toolLinks = [
     {
       id: 'facebook',
@@ -94,19 +95,15 @@ export const FeaturesGrid: React.FC<FeaturesGridProps> = ({
         : 'Save public FB videos, Reels & Watch clips in 1080p HD MP4 or MP3.',
       accent: 'text-[#1877F2] bg-blue-50 border-blue-100',
     },
-    ...(youtubeEnabled
-      ? [
-          {
-            id: 'youtube',
-            href: getLocalizedPath('/youtube', locale),
-            title: isBn ? 'ইউটিউব ভিডিও ডাউনলোডার' : 'YouTube Video Downloader',
-            desc: isBn
-              ? 'ইউটিউব ভিডিও, শর্টস ও অডিও 4K/1080p MP4 বা MP3-তে সেভ করুন।'
-              : 'Download YouTube videos, Shorts & audio in 4K/1080p MP4 or MP3.',
-            accent: 'text-red-600 bg-red-50 border-red-100',
-          },
-        ]
-      : []),
+    {
+      id: 'youtube',
+      href: getLocalizedPath('/youtube', locale),
+      title: isBn ? 'ইউটিউব ভিডিও ডাউনলোডার' : 'YouTube Video Downloader',
+      desc: isBn
+        ? 'ইউটিউব ভিডিও, শর্টস ও অডিও 4K/1080p MP4 বা MP3-তে সেভ করুন।'
+        : 'Download YouTube videos, Shorts & audio in 4K/1080p MP4 or MP3.',
+      accent: 'text-red-600 bg-red-50 border-red-100',
+    },
     {
       id: 'instagram',
       href: getLocalizedPath('/instagram', locale),
@@ -189,7 +186,9 @@ export const FeaturesGrid: React.FC<FeaturesGridProps> = ({
       accent: 'text-red-600 bg-red-50 border-red-100',
     },
   ];
-  const siblingToolLinks = toolLinks.filter((t) => t.id !== platform);
+  const siblingToolLinks = toolLinks.filter(
+    (t) => t.id !== platform && isSubpageVisibleInNav(pageVisibility, t.id)
+  );
 
   return (
     <section

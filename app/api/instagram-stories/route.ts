@@ -3,6 +3,7 @@ import { getPlatformConfigsCached, recordDownloadEvent } from '@/lib/cms-store';
 import { buildSignedDownloadProxyUrl } from '@/lib/download-token';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { getYtdlpBackendUrl } from '@/lib/ytdlp-backend';
+import { checkPageApiAvailability } from '@/lib/page-visibility-guard';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -1628,6 +1629,9 @@ async function tryBackendFallback(
 }
 
 export async function POST(req: NextRequest) {
+  const blocked = await checkPageApiAvailability('instagram-story-downloader');
+  if (blocked) return blocked;
+
   const minRl = checkRateLimit(req, 'ig-stories-min', 25, 60_000);
   if (!minRl.allowed) {
     return NextResponse.json(

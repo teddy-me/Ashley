@@ -154,3 +154,17 @@ model BlogPost {
   @@map("blog_posts")
 }
 
+enum PageVisibilityStatus {
+  active
+  paused
+  draft
+}
+
+model PageVisibility {
+  id        String               @id @default(cuid())
+  pageSlug  String               @unique
+  status    PageVisibilityStatus @default(active)
+  updatedAt DateTime             @updatedAt
+
+  @@map("page_visibility")
+}

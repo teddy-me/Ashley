@@ -3,19 +3,25 @@
 import React, { useState, useEffect } from 'react';
 import { Header } from '@/components/Header';
 import { InstagramPhotoFetcher } from '@/components/InstagramPhotoFetcher';
+import { PausedToolNotice } from '@/components/PausedToolNotice';
 import { FeaturesGrid } from '@/components/FeaturesGrid';
 import { FaqSection } from '@/components/FaqSection';
 import { Footer } from '@/components/Footer';
 import { PrivacyTermsModal, ModalType } from '@/components/PrivacyTermsModal';
-import { getPlatformConfig } from '@/lib/platforms';
+import { getLocalizedPlatformConfig } from '@/lib/platforms-bn';
 import type { Locale } from '@/lib/i18n';
-import type { CmsLanguageRecord, CmsPageContentRecord } from '@/lib/cms-types';
+import type {
+  CmsLanguageRecord,
+  CmsPageContentRecord,
+  PageVisibilityStatus,
+} from '@/lib/cms-types';
 
 interface InstagramPhotoPageClientProps {
   locale?: Locale;
   cmsContent?: CmsPageContentRecord;
   activeLanguages?: CmsLanguageRecord[];
   siteName?: string;
+  pageStatus?: PageVisibilityStatus;
 }
 
 export function InstagramPhotoPageClient({
@@ -23,6 +29,7 @@ export function InstagramPhotoPageClient({
   cmsContent,
   activeLanguages,
   siteName = 'Save Vibe',
+  pageStatus = 'active',
 }: InstagramPhotoPageClientProps) {
   const [activeLegalModal, setActiveLegalModal] = useState<ModalType>(null);
   const [downloadsCount, setDownloadsCount] = useState(0);
@@ -37,7 +44,9 @@ export function InstagramPhotoPageClient({
   };
 
   const platform = 'instagram-photo-download' as const;
-  const platformConfig = getPlatformConfig(platform);
+  const platformConfig = getLocalizedPlatformConfig(platform, locale === 'bn' ? 'bn' : 'en');
+  const heroTitle = cmsContent?.heroTitle || platformConfig.heroTitle;
+  const heroSubtitle = cmsContent?.heroSubtitle || platformConfig.heroSubtitle;
 
   return (
     <div
@@ -56,11 +65,19 @@ export function InstagramPhotoPageClient({
         {/* Theme-colored top fade blending seamlessly into white */}
         <div aria-hidden="true" className="hero-top-fade" />
 
-        <InstagramPhotoFetcher
-          locale={locale}
-          cmsContent={cmsContent}
-          onRecordDownload={handleRecordDownload}
-        />
+        {pageStatus === 'paused' ? (
+          <PausedToolNotice
+            title={heroTitle}
+            subtitle={heroSubtitle}
+            isBn={locale === 'bn'}
+          />
+        ) : (
+          <InstagramPhotoFetcher
+            locale={locale}
+            cmsContent={cmsContent}
+            onRecordDownload={handleRecordDownload}
+          />
+        )}
 
         {/* 1. How to Download (Step-by-Step Guide) */}
         <FaqSection

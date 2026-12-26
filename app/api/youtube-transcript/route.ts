@@ -12,6 +12,7 @@ import {
   type TranscriptSegment,
 } from '@/lib/youtube-transcript';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { checkPageApiAvailability } from '@/lib/page-visibility-guard';
 
 export const dynamic = 'force-dynamic';
 
@@ -447,6 +448,9 @@ async function extractWithInnertubeClient(
 }
 
 export async function POST(req: NextRequest) {
+  const blocked = await checkPageApiAvailability('youtube-transcript');
+  if (blocked) return blocked;
+
   const rl = checkRateLimit(req, 'yt-transcript', 20, 60_000);
   if (!rl.allowed) {
     return NextResponse.json(

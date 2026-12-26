@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getPlatformConfigsCached, recordDownloadEvent } from '@/lib/cms-store';
-import type { CmsPlatformKey } from '@/lib/cms-types';
+import {
+  getPageVisibilityMap,
+  getPlatformConfigsCached,
+  recordDownloadEvent,
+} from '@/lib/cms-store';
+import type { CmsManagedSubpageSlug, CmsPlatformKey } from '@/lib/cms-types';
 import { getYtdlpBackendUrl } from '@/lib/ytdlp-backend';
 import { buildSignedDownloadProxyUrl } from '@/lib/download-token';
 import { checkRateLimit } from '@/lib/rate-limit';
-import { isYouTubeDownloaderEnabled } from '@/lib/feature-flags';
+import { checkPageApiAvailability } from '@/lib/page-visibility-guard';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -1292,18 +1296,8 @@ export async function POST(req: NextRequest) {
     }
 
     const detectedPlatform = detectPlatform(cleanUrl, requestedPlatform);
-    const youtubeEnabled = isYouTubeDownloaderEnabled();
-
-    if (detectedPlatform === 'youtube' && !youtubeEnabled) {
-      return NextResponse.json(
-        {
-          success: false,
-          error:
-            'YouTube video downloads are currently unavailable. Please paste a Facebook, Instagram, TikTok, or Reddit link, or use our YouTube Transcript tool.',
-        },
-        { status: 403 }
-      );
-    }
+    const visibilityMap = await getPageVisibilityMap();
+    const youtubeEnabled = visibilityMap.youtube === 'active';
 
     if (!['facebook', 'youtube', 'instagram', 'tiktok', 'reddit'].includes(detectedPlatform)) {
       return NextResponse.json(
@@ -1318,6 +1312,16 @@ export async function POST(req: NextRequest) {
     }
 
     const platformKey = detectedPlatform as CmsPlatformKey;
+    const targetPageSlug: CmsManagedSubpageSlug =
+      platformKey === 'instagram' && requestedPlatform === 'insta-audio'
+        ? 'insta-audio'
+        : platformKey;
+
+    const visibilityBlocked = await checkPageApiAvailability(targetPageSlug);
+    if (visibilityBlocked) {
+      return visibilityBlocked;
+    }
+
     const locale = typeof body?.locale === 'string' ? body.locale : 'en';
 
     const platformConfigs = await getPlatformConfigsCached();

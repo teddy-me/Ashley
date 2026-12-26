@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import {
   buildCmsJsonLdSchemas,
   generateCmsPageMetadata,
@@ -12,7 +13,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function BnInstagramAudioDownloaderPage() {
-  const { content, activeLanguages, siteName } = await getPublicPageBootstrap('bn', 'insta-audio');
+  const { content, activeLanguages, siteName, pageStatus } = await getPublicPageBootstrap(
+    'bn',
+    'insta-audio'
+  );
+  if (pageStatus === 'draft') notFound();
   const schemas = buildCmsJsonLdSchemas(content, siteName);
 
   return (
@@ -30,6 +35,7 @@ export default async function BnInstagramAudioDownloaderPage() {
         cmsContent={content}
         activeLanguages={activeLanguages}
         siteName={siteName}
+        pageStatus={pageStatus}
       />
     </>
   );

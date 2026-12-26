@@ -3,8 +3,16 @@ import {
   getActiveLanguagesCached,
   getGlobalSettingsCached,
   getPageContentCached,
+  getPageVisibilityMap,
 } from './cms-store';
-import type { CmsLanguageRecord, CmsPageContentRecord, CmsPageSlug } from './cms-types';
+import type {
+  CmsLanguageRecord,
+  CmsManagedSubpageSlug,
+  CmsPageContentRecord,
+  CmsPageSlug,
+  PageVisibilityMap,
+  PageVisibilityStatus,
+} from './cms-types';
 import {
   SITE_URL,
   OG_IMAGE_URL,
@@ -12,7 +20,7 @@ import {
   ensureBrandInTitle,
   mapOgLocale,
 } from './seo-data';
-import { isYouTubeDownloaderEnabled } from './feature-flags';
+import { getStatusFromMap } from './page-visibility';
 
 function sanitizeYouTubeVideoMentions(text: string): string {
   if (!text) return text;
@@ -32,9 +40,10 @@ function sanitizeYouTubeVideoMentions(text: string): string {
 }
 
 function sanitizeHomeContentWhenYouTubeDisabled(
-  content: CmsPageContentRecord
+  content: CmsPageContentRecord,
+  youtubeActive: boolean
 ): CmsPageContentRecord {
-  if (content.pageSlug !== 'home' || isYouTubeDownloaderEnabled()) {
+  if (content.pageSlug !== 'home' || youtubeActive) {
     return content;
   }
   return {
@@ -119,21 +128,29 @@ export async function generateCmsPageMetadata(
   slug: CmsPageSlug,
   langCode: string
 ): Promise<Metadata> {
-  if (slug === 'youtube' && !isYouTubeDownloaderEnabled()) {
-    return {
-      robots: {
-        index: false,
-        follow: false,
-      },
-    };
-  }
-
-  const [rawContent, activeLanguages, globalSettings] = await Promise.all([
+  const [rawContent, activeLanguages, globalSettings, pageVisibility] = await Promise.all([
     getPageContentCached(langCode, slug),
     getActiveLanguagesCached(),
     getGlobalSettingsCached(),
+    getPageVisibilityMap(),
   ]);
-  const content = sanitizeHomeContentWhenYouTubeDisabled(rawContent);
+
+  if (slug !== 'home') {
+    const status = getStatusFromMap(pageVisibility, slug);
+    if (status === 'draft') {
+      return {
+        robots: {
+          index: false,
+          follow: false,
+        },
+      };
+    }
+  }
+
+  const content = sanitizeHomeContentWhenYouTubeDisabled(
+    rawContent,
+    pageVisibility.youtube === 'active'
+  );
 
   const canonicalUrl = buildCanonicalUrl(buildSlugPath(langCode, slug));
 
@@ -372,17 +389,30 @@ export async function getPublicPageBootstrap(langCode: string, slug: CmsPageSlug
   activeLanguages: CmsLanguageRecord[];
   siteName: string;
   logoUrl: string;
+  pageVisibility: PageVisibilityMap;
+  pageStatus: PageVisibilityStatus;
 }> {
-  const [rawContent, activeLanguages, globalSettings] = await Promise.all([
+  const [rawContent, activeLanguages, globalSettings, pageVisibility] = await Promise.all([
     getPageContentCached(langCode, slug),
     getActiveLanguagesCached(),
     getGlobalSettingsCached(),
+    getPageVisibilityMap(),
   ]);
-  const content = sanitizeHomeContentWhenYouTubeDisabled(rawContent);
+  const content = sanitizeHomeContentWhenYouTubeDisabled(
+    rawContent,
+    pageVisibility.youtube === 'active'
+  );
+  const pageStatus: PageVisibilityStatus =
+    slug === 'home'
+      ? 'active'
+      : getStatusFromMap(pageVisibility, slug as CmsManagedSubpageSlug);
+
   return {
     content,
     activeLanguages,
     siteName: globalSettings.siteName || 'Save Vibe',
     logoUrl: globalSettings.logoUrl || '/favicons/search-logo-96.png',
+    pageVisibility,
+    pageStatus,
   };
 }

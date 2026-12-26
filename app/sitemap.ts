@@ -1,43 +1,74 @@
 import { MetadataRoute } from 'next';
 import { buildCanonicalUrl } from '@/lib/seo-data';
-import { getActiveLanguagesCached, listBlogPosts } from '@/lib/cms-store';
-import { isYouTubeDownloaderEnabled } from '@/lib/feature-flags';
+import {
+  getActiveLanguagesCached,
+  getPageVisibilityMap,
+  listBlogPosts,
+} from '@/lib/cms-store';
+import { isSubpageInSitemap } from '@/lib/page-visibility';
 
 interface RouteTemplate {
   subPath: string;
+  slug?: string;
   changeFrequency: 'daily' | 'weekly' | 'monthly';
   priority: number;
 }
 
 const SITEMAP_ROUTES: RouteTemplate[] = [
-  { subPath: '', changeFrequency: 'daily', priority: 1.0 },
-  { subPath: '/facebook', changeFrequency: 'daily', priority: 0.9 },
-  { subPath: '/youtube', changeFrequency: 'daily', priority: 0.9 },
-  { subPath: '/youtube-transcript', changeFrequency: 'daily', priority: 0.9 },
-  { subPath: '/instagram', changeFrequency: 'daily', priority: 0.9 },
-  { subPath: '/insta-audio', changeFrequency: 'daily', priority: 0.9 },
-  { subPath: '/instagram-photo-download', changeFrequency: 'daily', priority: 0.9 },
-  { subPath: '/instagram-story-downloader', changeFrequency: 'daily', priority: 0.9 },
-  { subPath: '/instagram-dp-downloader', changeFrequency: 'daily', priority: 0.9 },
-  { subPath: '/audiomack-downloader', changeFrequency: 'daily', priority: 0.9 },
-  { subPath: '/tiktok', changeFrequency: 'daily', priority: 0.9 },
-  { subPath: '/reddit', changeFrequency: 'daily', priority: 0.9 },
+  { subPath: '', slug: 'home', changeFrequency: 'daily', priority: 1.0 },
+  { subPath: '/facebook', slug: 'facebook', changeFrequency: 'daily', priority: 0.9 },
+  { subPath: '/youtube', slug: 'youtube', changeFrequency: 'daily', priority: 0.9 },
+  {
+    subPath: '/youtube-transcript',
+    slug: 'youtube-transcript',
+    changeFrequency: 'daily',
+    priority: 0.9,
+  },
+  { subPath: '/instagram', slug: 'instagram', changeFrequency: 'daily', priority: 0.9 },
+  { subPath: '/insta-audio', slug: 'insta-audio', changeFrequency: 'daily', priority: 0.9 },
+  {
+    subPath: '/instagram-photo-download',
+    slug: 'instagram-photo-download',
+    changeFrequency: 'daily',
+    priority: 0.9,
+  },
+  {
+    subPath: '/instagram-story-downloader',
+    slug: 'instagram-story-downloader',
+    changeFrequency: 'daily',
+    priority: 0.9,
+  },
+  {
+    subPath: '/instagram-dp-downloader',
+    slug: 'instagram-dp-downloader',
+    changeFrequency: 'daily',
+    priority: 0.9,
+  },
+  {
+    subPath: '/audiomack-downloader',
+    slug: 'audiomack-downloader',
+    changeFrequency: 'daily',
+    priority: 0.9,
+  },
+  { subPath: '/tiktok', slug: 'tiktok', changeFrequency: 'daily', priority: 0.9 },
+  { subPath: '/reddit', slug: 'reddit', changeFrequency: 'daily', priority: 0.9 },
   { subPath: '/blog', changeFrequency: 'daily', priority: 0.8 },
 ];
 
 export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [activeLanguages, publishedPosts] = await Promise.all([
+  const [activeLanguages, publishedPosts, pageVisibility] = await Promise.all([
     getActiveLanguagesCached(),
     listBlogPosts({ publishedOnly: true }),
+    getPageVisibilityMap(),
   ]);
   const entries: MetadataRoute.Sitemap = [];
   const lastModified = new Date();
-  const youtubeEnabled = isYouTubeDownloaderEnabled();
-  const activeRoutes = youtubeEnabled
-    ? SITEMAP_ROUTES
-    : SITEMAP_ROUTES.filter((route) => route.subPath !== '/youtube');
+  const activeRoutes = SITEMAP_ROUTES.filter((route) => {
+    if (!route.slug || route.slug === 'home') return true;
+    return isSubpageInSitemap(pageVisibility, route.slug);
+  });
 
   for (const route of activeRoutes) {
     const languages: Record<string, string> = {};
