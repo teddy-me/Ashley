@@ -327,8 +327,8 @@ export const ResultCard: React.FC<ResultCardProps> = ({
         platform === 'instagram-story-downloader' ||
         platform === 'instagram-dp-downloader'
       ? 'instagram'
-      : platform !== 'home'
-      ? platform
+      : platform !== 'home' && platform in PLATFORMS
+      ? (platform as PlatformType)
       : 'facebook';
   const platformConfig = PLATFORMS[resolvedPlatform] || PLATFORMS.facebook;
   const [copiedLink, setCopiedLink] = useState(false);

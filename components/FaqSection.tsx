@@ -38,6 +38,7 @@ export const FaqSection: React.FC<FaqSectionProps> = ({
   const isInstaPhoto = platform === 'instagram-photo-download';
   const isInstaStory = platform === 'instagram-story-downloader';
   const isInstaDp = platform === 'instagram-dp-downloader';
+  const isAudiomack = platform === 'audiomack-downloader';
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   const toggleFaq = (index: number) => {
@@ -72,6 +73,8 @@ export const FaqSection: React.FC<FaqSectionProps> = ({
               ? 'কীভাবে কোয়ালিটি সিলেক্ট করে ইনস্টাগ্রাম স্টোরি ডাউনলোড করবেন'
               : isInstaDp
               ? 'কীভাবে ফুল HD ইনস্টাগ্রাম প্রোফাইল পিকচার (DP) ডাউনলোড করবেন'
+              : isAudiomack
+              ? 'কীভাবে Audiomack গান সর্বোচ্চ কোয়ালিটি MP3-তে ডাউনলোড করবেন'
               : `কীভাবে অনলাইনে ${platformConfig.name} ভিডিও ডাউনলোড করবেন`
             : isHome
             ? 'How to Download Social Media Videos Online'
@@ -83,6 +86,8 @@ export const FaqSection: React.FC<FaqSectionProps> = ({
             ? 'How to Download Instagram Stories in HD Quality'
             : isInstaDp
             ? 'How to Download Instagram Profile Pictures in 4K & HD'
+            : isAudiomack
+            ? 'How to Download Audiomack Songs in High Quality MP3'
             : `How to Download ${platformConfig.name} Videos Online`}
         </h2>
         <p className="text-xs sm:text-sm text-slate-600 max-w-xl mx-auto mb-8">
@@ -99,6 +104,8 @@ export const FaqSection: React.FC<FaqSectionProps> = ({
               ? 'পাবলিক ইনস্টাগ্রাম স্টোরি ও হাইলাইটস পছন্দের কোয়ালিটিতে ডাউনলোড করতে নিচের ৩টি সহজ ধাপ অনুসরণ করুন।'
               : isInstaDp
               ? 'ইউজারনেম বা প্রোফাইল URL দিয়ে ফুল রেজোলিউশনের প্রোফাইল ছবি, নাম ও বায়ো দেখতে ও সেভ করতে নিচের ৩টি ধাপ অনুসরণ করুন।'
+              : isAudiomack
+              ? 'Audiomack গান, অ্যালবাম বা প্লেলিস্টের কভার আর্ট দেখতে, লাইভ শুনতে ও সর্বোচ্চ কোয়ালিটি MP3 সেভ করতে নিচের ৩টি ধাপ অনুসরণ করুন।'
               : `পাবলিক ${platformConfig.name} ভিডিও ও অডিও HD কোয়ালিটিতে সেভ করতে নিচের ৩টি সহজ ধাপ অনুসরণ করুন।`
             : isHome
             ? isYouTubeDownloaderEnabled()
@@ -112,6 +119,8 @@ export const FaqSection: React.FC<FaqSectionProps> = ({
             ? 'Follow these 3 simple steps to paste a public Instagram Story link, select your preferred quality, and save it directly.'
             : isInstaDp
             ? 'Follow these 3 simple steps to enter a username or profile URL, preview the full-size DP, and download it cleanly.'
+            : isAudiomack
+            ? 'Follow these 3 simple steps to preview cover art, play the track live, and save the highest quality MP3.'
             : `Follow these 3 simple steps to save public ${platformConfig.name} videos and audio clips in HD quality.`}
         </p>
 

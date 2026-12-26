@@ -9,6 +9,7 @@ export const PAGE_SLUGS = [
   'instagram-photo-download',
   'instagram-story-downloader',
   'instagram-dp-downloader',
+  'audiomack-downloader',
   'tiktok',
   'reddit',
   'youtube-transcript',

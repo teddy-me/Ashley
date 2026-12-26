@@ -114,6 +114,7 @@ export const Header: React.FC<HeaderProps> = ({
     if (basePath.startsWith('/instagram-photo-download')) return 'instagram-photo-download';
     if (basePath.startsWith('/instagram-story-downloader')) return 'instagram-story-downloader';
     if (basePath.startsWith('/instagram-dp-downloader')) return 'instagram-dp-downloader';
+    if (basePath.startsWith('/audiomack-downloader')) return 'audiomack-downloader';
     if (basePath.startsWith('/instagram')) return 'instagram';
     if (basePath.startsWith('/tiktok')) return 'tiktok';
     if (basePath.startsWith('/reddit')) return 'reddit';
@@ -299,6 +300,14 @@ export const Header: React.FC<HeaderProps> = ({
           dotColorClass: 'bg-[#E1306C]',
           activeTextClass: 'text-[#E1306C]',
           activeBgClass: 'bg-pink-50/90',
+        },
+        {
+          id: 'audiomack-downloader',
+          label: isBn ? 'Audiomack MP3' : 'Audiomack MP3',
+          path: getLocalizedPath('/audiomack-downloader', resolvedLocale),
+          dotColorClass: 'bg-[#E08A00]',
+          activeTextClass: 'text-[#B36E00]',
+          activeBgClass: 'bg-amber-50/90',
         },
         {
           id: 'tiktok' as PlatformType,

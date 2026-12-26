@@ -7,7 +7,8 @@ export type PagePlatform =
   | 'insta-audio'
   | 'instagram-photo-download'
   | 'instagram-story-downloader'
-  | 'instagram-dp-downloader';
+  | 'instagram-dp-downloader'
+  | 'audiomack-downloader';
 
 export interface PlatformConfig {
   id: PagePlatform;
@@ -250,11 +251,34 @@ export const INSTAGRAM_DP_PLATFORM_CONFIG: PlatformConfig = {
   faviconPath: '/favicons/instagram.svg',
 };
 
+export const AUDIOMACK_PLATFORM_CONFIG: PlatformConfig = {
+  id: 'audiomack-downloader',
+  name: 'Audiomack MP3',
+  path: '/audiomack-downloader',
+  heroTitle: 'Audiomack MP3 Downloader',
+  heroSubtitle:
+    'Download Audiomack songs, albums, and playlists in the highest available MP3 quality. Preview cover art, artist details, album name, duration, and play tracks live right in your browser.',
+  placeholder: 'Paste Audiomack song, album, or playlist URL here...',
+  primaryColor: '#FFA200',
+  gradientBg: 'from-[#FFA200]/15 via-amber-500/5 to-transparent',
+  buttonBg:
+    'bg-[#E08A00] hover:bg-[#C97B00] active:bg-[#B36E00] focus-visible:ring-[#FFA200] shadow-amber-500/20',
+  focusBorder: 'focus-within:border-[#FFA200] focus-within:ring-[#FFA200]',
+  iconColor: 'text-[#C97B00]',
+  badgeBg: 'bg-amber-50 text-[#B36E00] border border-amber-200/80',
+  featureIconBg: 'bg-amber-100 text-[#B36E00]',
+  selectionClass: 'selection:bg-amber-500/20 selection:text-[#B36E00]',
+  accentGlow: 'rgba(255, 162, 0, 0.16)',
+  themeClass: 'theme-audiomack',
+  faviconPath: '/favicons/search-logo-96.png',
+};
+
 export function getPlatformConfig(platform: PagePlatform): PlatformConfig {
   if (platform === 'home') return HOME_PLATFORM_CONFIG;
   if (platform === 'insta-audio') return INSTA_AUDIO_PLATFORM_CONFIG;
   if (platform === 'instagram-photo-download') return INSTAGRAM_PHOTO_PLATFORM_CONFIG;
   if (platform === 'instagram-story-downloader') return INSTAGRAM_STORY_PLATFORM_CONFIG;
   if (platform === 'instagram-dp-downloader') return INSTAGRAM_DP_PLATFORM_CONFIG;
+  if (platform === 'audiomack-downloader') return AUDIOMACK_PLATFORM_CONFIG;
   return PLATFORMS[platform] || HOME_PLATFORM_CONFIG;
 }

@@ -67,6 +67,10 @@ html[lang="bn"] body {
   color: #FF4500;
 }
 
+.theme-audiomack .savevibe-logo {
+  color: #E08A00;
+}
+
 .theme-default .savevibe-logo {
   color: #1877F2;
 }
@@ -199,6 +203,23 @@ html[lang="bn"] body {
       rgba(255, 69, 0, 0.36) 0%,
       rgba(249, 115, 22, 0.30) 52%,
       rgba(251, 146, 60, 0.28) 100%
+    );
+}
+
+.theme-audiomack .hero-top-fade {
+  background-image:
+    linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.08) 0%,
+      rgba(255, 255, 255, 0.50) 42%,
+      rgba(255, 255, 255, 0.89) 76%,
+      #F8FAFC 100%
+    ),
+    linear-gradient(
+      105deg,
+      rgba(255, 162, 0, 0.34) 0%,
+      rgba(245, 158, 11, 0.26) 52%,
+      rgba(15, 23, 42, 0.10) 100%
     );
 }
 

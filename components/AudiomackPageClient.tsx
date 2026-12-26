@@ -1,0 +1,111 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { Header } from '@/components/Header';
+import { AudiomackFetcher } from '@/components/AudiomackFetcher';
+import { FeaturesGrid } from '@/components/FeaturesGrid';
+import { FaqSection } from '@/components/FaqSection';
+import { Footer } from '@/components/Footer';
+import { PrivacyTermsModal, ModalType } from '@/components/PrivacyTermsModal';
+import { getPlatformConfig } from '@/lib/platforms';
+import type { Locale } from '@/lib/i18n';
+import type { CmsLanguageRecord, CmsPageContentRecord } from '@/lib/cms-types';
+
+interface AudiomackPageClientProps {
+  locale?: Locale;
+  cmsContent?: CmsPageContentRecord;
+  activeLanguages?: CmsLanguageRecord[];
+  siteName?: string;
+}
+
+export function AudiomackPageClient({
+  locale = 'en',
+  cmsContent,
+  activeLanguages,
+  siteName = 'Save Vibe',
+}: AudiomackPageClientProps) {
+  const [activeLegalModal, setActiveLegalModal] = useState<ModalType>(null);
+  const [downloadsCount, setDownloadsCount] = useState(0);
+
+  useEffect(() => {
+    document.documentElement.classList.remove('dark');
+  }, []);
+
+  const handleRecordDownload = () => {
+    setDownloadsCount((prev) => prev + 1);
+  };
+
+  const platform = 'audiomack-downloader' as const;
+  const platformConfig = getPlatformConfig(platform);
+
+  return (
+    <div
+      className={`min-h-screen flex flex-col bg-[#F8FAFC] text-[#1E293B] transition-colors duration-200 ${platformConfig.themeClass}`}
+    >
+      <Header
+        platform={platform}
+        locale={locale}
+        activeLanguages={activeLanguages}
+        siteName={siteName}
+      />
+
+      <main className="relative flex-1 flex flex-col justify-start items-center w-full">
+        <div aria-hidden="true" className="hero-top-fade" />
+
+        <AudiomackFetcher
+          locale={locale}
+          cmsContent={cmsContent}
+          onRecordDownload={handleRecordDownload}
+        />
+
+        <FaqSection
+          platform={platform}
+          locale={locale}
+          cmsContent={cmsContent}
+          section="howto"
+        />
+
+        <FeaturesGrid
+          platform={platform}
+          locale={locale}
+          cmsContent={cmsContent}
+          section="features"
+        />
+
+        <FeaturesGrid
+          platform={platform}
+          locale={locale}
+          cmsContent={cmsContent}
+          section="guide"
+        />
+
+        <FaqSection
+          platform={platform}
+          locale={locale}
+          cmsContent={cmsContent}
+          section="faq"
+        />
+
+        <FeaturesGrid
+          platform={platform}
+          locale={locale}
+          cmsContent={cmsContent}
+          section="troubleshooting"
+        />
+      </main>
+
+      <Footer
+        onOpenModal={(type) => setActiveLegalModal(type)}
+        totalDownloadsCount={downloadsCount}
+        locale={locale}
+        siteName={siteName}
+      />
+
+      <PrivacyTermsModal
+        activeModal={activeLegalModal}
+        onClose={() => setActiveLegalModal(null)}
+        locale={locale}
+      />
+    </div>
+  );
+}

@@ -10,6 +10,7 @@ import { PlatformPageClient } from '@/components/PlatformPageClient';
 import { InstagramPhotoPageClient } from '@/components/InstagramPhotoPageClient';
 import { InstagramStoryPageClient } from '@/components/InstagramStoryPageClient';
 import { InstagramDpPageClient } from '@/components/InstagramDpPageClient';
+import { AudiomackPageClient } from '@/components/AudiomackPageClient';
 import { TranscriptPageClient } from '@/components/TranscriptPageClient';
 import type { CmsPageSlug } from '@/lib/cms-types';
 import type { PagePlatform } from '@/lib/platforms';
@@ -23,6 +24,7 @@ const VALID_SUBPAGES: ReadonlyArray<Exclude<CmsPageSlug, 'home'>> = [
   'instagram-photo-download',
   'instagram-story-downloader',
   'instagram-dp-downloader',
+  'audiomack-downloader',
   'tiktok',
   'reddit',
   'youtube-transcript',
@@ -94,6 +96,13 @@ export default async function DynamicLangPlatformPage({
         />
       ) : typedSlug === 'instagram-dp-downloader' ? (
         <InstagramDpPageClient
+          locale={code}
+          cmsContent={content}
+          activeLanguages={activeLanguages}
+          siteName={siteName}
+        />
+      ) : typedSlug === 'audiomack-downloader' ? (
+        <AudiomackPageClient
           locale={code}
           cmsContent={content}
           activeLanguages={activeLanguages}

@@ -67,6 +67,8 @@ function buildUpstreamHeaders(req: NextRequest, parsedUrl: URL): Record<string, 
     headers['Referer'] = 'https://www.instagram.com/';
   } else if (lowerHost.includes('redd.it') || lowerHost.includes('reddit')) {
     headers['Referer'] = 'https://www.reddit.com/';
+  } else if (lowerHost.includes('audiomack')) {
+    headers['Referer'] = 'https://audiomack.com/';
   }
 
   const rangeHeader = req.headers.get('range');

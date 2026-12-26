@@ -7,6 +7,7 @@ import {
   INSTAGRAM_PHOTO_PLATFORM_CONFIG,
   INSTAGRAM_STORY_PLATFORM_CONFIG,
   INSTAGRAM_DP_PLATFORM_CONFIG,
+  AUDIOMACK_PLATFORM_CONFIG,
 } from './platforms';
 import { isYouTubeDownloaderEnabled } from './feature-flags';
 
@@ -91,6 +92,13 @@ export const BN_PLATFORM_COPY: Record<PagePlatform, LocalizedPlatformCopy> = {
       'যেকোনো ইনস্টাগ্রাম ইউজারনেম বা প্রোফাইল লিংক দিয়ে ফুল রেজোলিউশনের প্রোফাইল পিকচার (DP), পূর্ণ নাম ও বায়ো দেখুন এবং সরাসরি HD কোয়ালিটিতে ডাউনলোড করুন।',
     placeholder: 'ইনস্টাগ্রাম ইউজারনেম (যেমন: @cristiano) বা প্রোফাইল লিংক লিখুন...',
   },
+  'audiomack-downloader': {
+    name: 'অডিওম্যাক MP3',
+    heroTitle: 'Audiomack MP3 ডাউনলোডার',
+    heroSubtitle:
+      'Audiomack-এর গান, অ্যালবাম বা প্লেলিস্টের লিংক পেস্ট করে সর্বোচ্চ কোয়ালিটির MP3 ডাউনলোড করুন। সাথে থাকছে ফুল রেজোলিউশন কভার আর্ট, শিল্পী ও অ্যালবামের তথ্য, সময়কাল এবং সরাসরি লাইভ প্লে বাটন।',
+    placeholder: 'Audiomack গান, অ্যালবাম বা প্লেলিস্টের লিংক পেস্ট করুন...',
+  },
 };
 
 export function getLocalizedPlatformConfig(
@@ -108,6 +116,8 @@ export function getLocalizedPlatformConfig(
       ? INSTAGRAM_STORY_PLATFORM_CONFIG
       : platform === 'instagram-dp-downloader'
       ? INSTAGRAM_DP_PLATFORM_CONFIG
+      : platform === 'audiomack-downloader'
+      ? AUDIOMACK_PLATFORM_CONFIG
       : PLATFORMS[platform] || HOME_PLATFORM_CONFIG;
   if (locale !== 'bn') return base;
 

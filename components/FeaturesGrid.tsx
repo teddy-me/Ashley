@@ -66,8 +66,9 @@ export const FeaturesGrid: React.FC<FeaturesGridProps> = ({
   const isInstaPhoto = platform === 'instagram-photo-download';
   const isInstaStory = platform === 'instagram-story-downloader';
   const isInstaDp = platform === 'instagram-dp-downloader';
+  const isAudiomack = platform === 'audiomack-downloader';
   const featureIcons = [
-    isInstaAudio ? Music : isInstaPhoto || isInstaDp ? ImageIcon : Video,
+    isInstaAudio || isAudiomack ? Music : isInstaPhoto || isInstaDp ? ImageIcon : Video,
     Zap,
     ShieldCheck,
   ];
@@ -150,6 +151,15 @@ export const FeaturesGrid: React.FC<FeaturesGridProps> = ({
         ? 'ইউজারনেম বা প্রোফাইল লিংক দিয়ে ফুল সাইজ HD প্রোফাইল ছবি সেভ করুন।'
         : 'Preview full-size HD profile pictures, name & bio by username or URL.',
       accent: 'text-[#E1306C] bg-pink-50 border-pink-100',
+    },
+    {
+      id: 'audiomack-downloader',
+      href: getLocalizedPath('/audiomack-downloader', locale),
+      title: isBn ? 'Audiomack MP3 ডাউনলোডার' : 'Audiomack MP3 Downloader',
+      desc: isBn
+        ? 'লাইভ প্লে, কভার আর্ট ও সর্বোচ্চ কোয়ালিটির MP3 ডাউনলোড করুন।'
+        : 'Preview cover art, play tracks live & save highest quality MP3.',
+      accent: 'text-[#B36E00] bg-amber-50 border-amber-100',
     },
     {
       id: 'tiktok',

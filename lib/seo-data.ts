@@ -906,6 +906,96 @@ export const SEO_DATA: Record<PagePlatform, PlatformSeoConfig> = {
       },
     ],
   },
+  'audiomack-downloader': {
+    title: 'Audiomack MP3 Downloader - High Quality Audio & Cover Art',
+    description:
+      'Download Audiomack songs, albums, and playlists in the highest available MP3 quality. Preview full-resolution cover art, artist names, album info, duration, and stream live.',
+    canonicalUrl: `${SITE_URL}/audiomack-downloader`,
+    keywords: [
+      'Audiomack MP3 downloader',
+      'Download Audiomack songs',
+      'Audiomack album downloader',
+      'Audiomack playlist to MP3',
+      'Audiomack cover art downloader',
+      'Audiomack 320kbps MP3',
+    ],
+    ogTitle: 'Audiomack MP3 Downloader - Live Preview & High Quality MP3 | Save Vibe',
+    ogDescription:
+      'Paste any Audiomack link to preview cover art, artist details, album name, and duration, play live, and download the highest quality MP3 directly.',
+    featuresSubtitle:
+      'Everything you need to preview and save Audiomack tracks in crisp high quality',
+    features: [
+      {
+        title: 'Highest Quality MP3 Output',
+        description:
+          'Automatically selects the highest bitrate audio stream available and delivers ready-to-play MP3 downloads up to 320 kbps with track metadata.',
+      },
+      {
+        title: 'Live In-Page Audio Player',
+        description:
+          'Stream the song directly inside the result card with play, pause, seek bar, volume, and elapsed duration before downloading.',
+      },
+      {
+        title: 'Full-Resolution Cover Art',
+        description:
+          'Extracts the crispest available track or album artwork with a dedicated download button to save the cover image separately.',
+      },
+    ],
+    guideBadge: 'Audiomack MP3 Guide',
+    guideTitle: 'Save Audiomack Songs, Albums & Playlists in High Quality MP3',
+    guideParagraphs: [
+      'Save Vibe Audiomack MP3 Downloader uses our yt-dlp extraction backend to fetch accurate track metadata, artist and featuring credits, album or playlist titles, duration, and full-resolution cover artwork from any public Audiomack link.',
+      'Once fetched, you can play the track live right on the page using the built-in audio player, download the full-resolution cover image with one click, and save the highest available MP3 quality (up to 320 kbps when supported by the source).',
+      'Album and playlist links are supported too—switch between tracks in the tracklist to preview and download each song individually.',
+    ],
+    supportedFormats: [
+      'Audiomack song links (audiomack.com/artist/song/...)',
+      'Audiomack album links (audiomack.com/artist/album/...)',
+      'Audiomack playlist links (audiomack.com/artist/playlist/...)',
+      'Highest quality MP3 audio downloads (up to 320 kbps)',
+      'Full-resolution Cover Art download (JPG/PNG/WebP)',
+      'Live browser audio playback with seeking',
+    ],
+    howToSteps: [
+      {
+        title: 'Copy the Audiomack Link',
+        description:
+          'Open Audiomack, select a public song, album, or playlist, and copy its URL from the share menu or address bar.',
+      },
+      {
+        title: 'Paste & Fetch Track Info',
+        description:
+          'Paste the URL above and click Fetch Audio to load the cover art, title, artist, album name, and exact duration.',
+      },
+      {
+        title: 'Play Live & Download MP3',
+        description:
+          'Listen live using the built-in player, save the full-resolution cover art, or click Download to get the highest quality MP3.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Can I play the Audiomack song before downloading?',
+        answer:
+          'Yes. After pasting the link, a live audio player appears directly inside the card with play/pause, seek controls, and exact track duration.',
+      },
+      {
+        question: 'Can I download the cover art in full resolution?',
+        answer:
+          'Yes. Every track displays its highest available cover artwork along with a dedicated button to download the cover image directly.',
+      },
+      {
+        question: 'Do Audiomack albums and playlists work?',
+        answer:
+          'Yes. Paste an album or playlist URL and we will load up to 15 tracks so you can preview and download each song individually.',
+      },
+      {
+        question: 'What audio quality will I receive?',
+        answer:
+          'We automatically highlight the highest bitrate format at the top—either the original high-bitrate stream or a converted MP3 up to 320 kbps with title, artist, and album tags embedded.',
+      },
+    ],
+  },
   tiktok: {
     title: 'TikTok Video Downloader Without Watermark - Save Vibe',
     description:
@@ -1359,6 +1449,7 @@ const BN_PLATFORM_SCHEMA_NAMES: Record<PagePlatform, string> = {
   'instagram-photo-download': 'ইনস্টাগ্রাম ফটো',
   'instagram-story-downloader': 'ইনস্টাগ্রাম স্টোরি',
   'instagram-dp-downloader': 'ইনস্টাগ্রাম ডিপি 4K',
+  'audiomack-downloader': 'Audiomack MP3',
   tiktok: 'টিকটক',
   reddit: 'রেডিট',
 };
